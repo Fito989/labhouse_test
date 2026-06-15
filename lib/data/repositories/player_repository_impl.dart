@@ -100,7 +100,9 @@ class PlayerRepositoryImpl implements PlayerRepository {
       );
       await _player.play();
     } catch (e, stackTrace) {
-      debugPrint('Playback failed for "${station.name}" (${station.streamUrl}): $e');
+      debugPrint(
+        'Playback failed for "${station.name}" (${station.streamUrl}): $e',
+      );
       debugPrintStack(stackTrace: stackTrace);
       _snapshot = _snapshot.copyWith(
         processing: PlaybackProcessing.idle,
