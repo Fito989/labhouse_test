@@ -67,6 +67,8 @@ class SearchCubit extends Cubit<SearchState> {
     emit(_build(status: SearchStatus.idle));
   }
 
+  Future<void> retry() => _run();
+
   Future<void> _run() async {
     if (_query.trim().isEmpty && _tag == null && _country == null) {
       emit(_build(status: SearchStatus.idle));
