@@ -66,7 +66,28 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/now-playing',
       parentNavigatorKey: _rootKey,
-      builder: (_, _) => const NowPlayingPage(),
+      // Slides up from the bottom on open and back down on close, so the
+      // full player feels like it expands from / minimizes into the mini-player.
+      pageBuilder: (context, state) => CustomTransitionPage<void>(
+        key: state.pageKey,
+        child: const NowPlayingPage(),
+        transitionDuration: const Duration(milliseconds: 350),
+        reverseTransitionDuration: const Duration(milliseconds: 300),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          );
+          return SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 1),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          );
+        },
+      ),
     ),
   ],
 );
