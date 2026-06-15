@@ -93,6 +93,11 @@ class _ActiveBar extends StatelessWidget {
                   onPressed: () =>
                       context.read<PlayerCubit>().togglePlayPause(),
                 ),
+              IconButton(
+                tooltip: 'Stop',
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () => context.read<PlayerCubit>().stop(),
+              ),
             ],
           ),
         ),
