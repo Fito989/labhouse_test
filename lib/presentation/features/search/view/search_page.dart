@@ -28,32 +28,47 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: TextField(
-          controller: _controller,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            hintText: l10n.searchHint,
-            border: InputBorder.none,
-          ),
-          onChanged: (q) => context.read<SearchCubit>().queryChanged(q),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.clear_rounded),
-            tooltip: l10n.retry,
-            onPressed: () {
-              _controller.clear();
-              context.read<SearchCubit>().clearFilters();
-            },
-          ),
-        ],
-      ),
+      appBar: AppBar(title: Text(l10n.searchTab)),
       body: BlocBuilder<SearchCubit, SearchState>(
         builder: (context, state) => Column(
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(28),
+                  boxShadow: [
+                    BoxShadow(
+                      color: scheme.shadow.withValues(alpha: 0.22),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: TextField(
+                  controller: _controller,
+                  textInputAction: TextInputAction.search,
+                  onChanged: (q) => context.read<SearchCubit>().queryChanged(q),
+                  decoration: InputDecoration(
+                    hintText: l10n.searchHint,
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: state.query.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.close_rounded),
+                            tooltip: l10n.retry,
+                            onPressed: () {
+                              _controller.clear();
+                              context.read<SearchCubit>().clearFilters();
+                            },
+                          ),
+                  ),
+                ),
+              ),
+            ),
             _Filters(state: state),
             Expanded(
               child: _Results(state: state, l10n: l10n),
@@ -79,10 +94,10 @@ class _Filters extends StatelessWidget {
       children: [
         if (state.tags.isNotEmpty)
           SizedBox(
-            height: 48,
+            height: 52,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               itemCount: state.tags.length,
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, i) {
@@ -99,7 +114,7 @@ class _Filters extends StatelessWidget {
           ),
         if (state.countries.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: DropdownMenu<String?>(
               initialSelection: state.selectedCountry,
               hintText: 'Country',
@@ -149,7 +164,7 @@ class _Results extends StatelessWidget {
         onRetry: () => context.read<SearchCubit>().retry(),
       ),
       SearchStatus.success => ListView.builder(
-        padding: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.only(top: 4, bottom: 16),
         itemCount: state.stations.length,
         itemBuilder: (context, i) => StationTile(station: state.stations[i]),
       ),
