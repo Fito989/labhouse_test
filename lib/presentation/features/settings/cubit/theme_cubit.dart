@@ -3,43 +3,43 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../../app/theme/app_theme.dart';
+import '../../../../app/theme/app_palettes.dart';
 
 class ThemeState extends Equatable {
-  const ThemeState({required this.mode, required this.seed});
+  const ThemeState({required this.palette, this.seedOverride});
 
-  final ThemeMode mode;
-  final Color seed;
+  /// The user-selected named theme.
+  final AppPalette palette;
+
+  /// Temporary accent override from the active station's artwork (X4); keeps
+  /// the palette's brightness but re-tints the scheme.
+  final Color? seedOverride;
+
+  Color get seed => seedOverride ?? palette.seed;
+  Brightness get brightness => palette.brightness;
 
   @override
-  List<Object?> get props => [mode, seed.toARGB32()];
+  List<Object?> get props => [palette.id, seedOverride?.toARGB32()];
 }
 
-/// Holds the theme mode (persisted) and the current accent seed color, which
-/// the Now Playing screen updates from the active station's artwork (X4).
+/// Persists the chosen palette and exposes the adaptive accent override used by
+/// the Now Playing screen.
 class ThemeCubit extends Cubit<ThemeState> {
-  ThemeCubit(SharedPreferences prefs) : _prefs = prefs, super(_initial(prefs));
+  ThemeCubit(SharedPreferences prefs)
+    : _prefs = prefs,
+      super(ThemeState(palette: AppPalettes.byId(prefs.getString(_key))));
 
   final SharedPreferences _prefs;
-  static const String _modeKey = 'theme_mode';
+  static const String _key = 'palette_id';
 
-  static ThemeState _initial(SharedPreferences prefs) {
-    final stored = prefs.getInt(_modeKey) ?? ThemeMode.dark.index;
-    final index = stored.clamp(0, ThemeMode.values.length - 1);
-    return ThemeState(
-      mode: ThemeMode.values[index],
-      seed: AppTheme.defaultSeed,
-    );
+  void selectPalette(AppPalette palette) {
+    _prefs.setString(_key, palette.id);
+    emit(ThemeState(palette: palette));
   }
 
-  void setMode(ThemeMode mode) {
-    _prefs.setInt(_modeKey, mode.index);
-    emit(ThemeState(mode: mode, seed: state.seed));
-  }
+  /// Adaptive color: re-tint around a color extracted from station artwork.
+  void updateSeed(Color seed) =>
+      emit(ThemeState(palette: state.palette, seedOverride: seed));
 
-  /// Adaptive color: re-theme around a color extracted from station artwork.
-  void updateSeed(Color seed) => emit(ThemeState(mode: state.mode, seed: seed));
-
-  void resetSeed() =>
-      emit(ThemeState(mode: state.mode, seed: AppTheme.defaultSeed));
+  void resetSeed() => emit(ThemeState(palette: state.palette));
 }

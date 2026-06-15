@@ -12,17 +12,23 @@ class WavelengthApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<ThemeCubit, ThemeState>(
-      builder: (context, theme) => MaterialApp.router(
-        title: 'Wavelength',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light(theme.seed),
-        darkTheme: AppTheme.dark(theme.seed),
-        themeMode: theme.mode,
-        themeAnimationDuration: const Duration(milliseconds: 450),
-        routerConfig: appRouter,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-      ),
+      builder: (context, theme) {
+        // The palette dictates brightness, so a single built theme is used for
+        // both slots; themeMode is irrelevant.
+        final data = AppTheme.build(theme.seed, theme.brightness);
+        return MaterialApp.router(
+          title: 'Wavelength',
+          debugShowCheckedModeBanner: false,
+          theme: data,
+          darkTheme: data,
+          themeMode: ThemeMode.light,
+          themeAnimationDuration: const Duration(milliseconds: 450),
+          themeAnimationCurve: Curves.easeOutCubic,
+          routerConfig: appRouter,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        );
+      },
     );
   }
 }

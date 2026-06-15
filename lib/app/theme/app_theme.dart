@@ -1,21 +1,24 @@
 import 'package:flutter/material.dart';
 
-/// Material 3 theming for Wavelength. Both brightnesses are derived from a
-/// single seed color, which lets the Now Playing screen re-theme itself from
-/// the active station's artwork (X4 — adaptive color).
+/// Builds the app's Material 3 theme from a seed color + brightness. The whole
+/// app leans intentionally round, with soft shadows on surfaces.
 class AppTheme {
   const AppTheme._();
 
-  /// Brand seed used until a station-specific color is extracted.
-  static const Color defaultSeed = Color(0xFF6C5CE7); // electric violet
+  static const double radiusSm = 14;
+  static const double radiusMd = 20;
+  static const double radiusLg = 28;
 
-  static ThemeData light(Color seed) => _build(seed, Brightness.light);
-  static ThemeData dark(Color seed) => _build(seed, Brightness.dark);
-
-  static ThemeData _build(Color seed, Brightness brightness) {
+  static ThemeData build(Color seed, Brightness brightness) {
     final scheme = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
+    );
+    final roundedMd = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radiusMd),
+    );
+    final roundedLg = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radiusLg),
     );
 
     return ThemeData(
@@ -26,14 +29,59 @@ class AppTheme {
         backgroundColor: scheme.surface,
         foregroundColor: scheme.onSurface,
         centerTitle: false,
-        scrolledUnderElevation: 1,
+        scrolledUnderElevation: 2,
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: scheme.surface,
-        labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+      cardTheme: CardThemeData(
+        elevation: 2,
+        shadowColor: scheme.shadow.withValues(alpha: 0.4),
+        surfaceTintColor: Colors.transparent,
+        clipBehavior: Clip.antiAlias,
+        margin: EdgeInsets.zero,
+        shape: roundedMd,
       ),
-      snackBarTheme: const SnackBarThemeData(
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: scheme.surfaceContainerHighest,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 20,
+          vertical: 18,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(radiusLg),
+          borderSide: BorderSide(color: scheme.outlineVariant),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(radiusLg),
+          borderSide: BorderSide(color: scheme.outlineVariant),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(radiusLg),
+          borderSide: BorderSide(color: scheme.primary, width: 2),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusSm),
+        ),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        showDragHandle: true,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(radiusLg)),
+        ),
+        backgroundColor: scheme.surfaceContainerLow,
+      ),
+      dialogTheme: DialogThemeData(shape: roundedLg),
+      snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        shape: roundedMd,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          shape: const StadiumBorder(),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+        ),
       ),
     );
   }
