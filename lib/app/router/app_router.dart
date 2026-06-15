@@ -11,6 +11,7 @@ import '../../presentation/features/player/view/now_playing_page.dart';
 import '../../presentation/features/search/cubit/search_cubit.dart';
 import '../../presentation/features/search/view/search_page.dart';
 import '../../presentation/features/settings/view/settings_page.dart';
+import '../../presentation/shared/widgets/floating_nav_bar.dart';
 import '../di/injection.dart';
 
 final GlobalKey<NavigatorState> _rootKey = GlobalKey<NavigatorState>();
@@ -113,28 +114,28 @@ class HomeShell extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           const MiniPlayer(),
-          NavigationBar(
-            selectedIndex: navigationShell.currentIndex,
-            onDestinationSelected: _goBranch,
-            destinations: [
-              NavigationDestination(
-                icon: const Icon(Icons.explore_outlined),
-                selectedIcon: const Icon(Icons.explore_rounded),
+          FloatingNavBar(
+            currentIndex: navigationShell.currentIndex,
+            onTap: _goBranch,
+            items: [
+              FloatingNavItem(
+                icon: Icons.explore_outlined,
+                activeIcon: Icons.explore_rounded,
                 label: l10n.discoverTab,
               ),
-              NavigationDestination(
-                icon: const Icon(Icons.search_outlined),
-                selectedIcon: const Icon(Icons.search_rounded),
+              FloatingNavItem(
+                icon: Icons.search_outlined,
+                activeIcon: Icons.search_rounded,
                 label: l10n.searchTab,
               ),
-              NavigationDestination(
-                icon: const Icon(Icons.favorite_border_rounded),
-                selectedIcon: const Icon(Icons.favorite_rounded),
+              FloatingNavItem(
+                icon: Icons.favorite_border_rounded,
+                activeIcon: Icons.favorite_rounded,
                 label: l10n.favoritesTab,
               ),
-              NavigationDestination(
-                icon: const Icon(Icons.settings_outlined),
-                selectedIcon: const Icon(Icons.settings_rounded),
+              FloatingNavItem(
+                icon: Icons.settings_outlined,
+                activeIcon: Icons.settings_rounded,
                 label: l10n.settingsTab,
               ),
             ],
