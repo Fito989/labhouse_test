@@ -15,16 +15,16 @@ class StationArtwork extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     Widget fallback() => Container(
-          width: size,
-          height: size,
-          color: scheme.surfaceContainerHighest,
-          alignment: Alignment.center,
-          child: Icon(
-            Icons.radio_rounded,
-            size: size * 0.5,
-            color: scheme.onSurfaceVariant,
-          ),
-        );
+      width: size,
+      height: size,
+      color: scheme.surfaceContainerHighest,
+      alignment: Alignment.center,
+      child: Icon(
+        Icons.radio_rounded,
+        size: size * 0.5,
+        color: scheme.onSurfaceVariant,
+      ),
+    );
 
     final source = url;
     return ClipRRect(

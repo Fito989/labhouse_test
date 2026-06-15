@@ -34,15 +34,23 @@ class StationFilter extends Equatable {
       language == null;
 
   StationFilter nextPage() => StationFilter(
-        query: query,
-        tag: tag,
-        country: country,
-        language: language,
-        order: order,
-        page: page + 1,
-        pageSize: pageSize,
-      );
+    query: query,
+    tag: tag,
+    country: country,
+    language: language,
+    order: order,
+    page: page + 1,
+    pageSize: pageSize,
+  );
 
   @override
-  List<Object?> get props => [query, tag, country, language, order, page, pageSize];
+  List<Object?> get props => [
+    query,
+    tag,
+    country,
+    language,
+    order,
+    page,
+    pageSize,
+  ];
 }

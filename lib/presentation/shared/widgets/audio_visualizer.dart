@@ -100,7 +100,10 @@ class _BarsPainter extends CustomPainter {
     for (var i = 0; i < barCount; i++) {
       final phase = progress * 2 * math.pi + i * 1.2;
       final amplitude = playing ? (0.5 + 0.5 * math.sin(phase)) : 0.2;
-      final barHeight = (size.height * (0.25 + 0.75 * amplitude)).clamp(3.0, size.height);
+      final barHeight = (size.height * (0.25 + 0.75 * amplitude)).clamp(
+        3.0,
+        size.height,
+      );
       final left = i * (barWidth + gap);
       final top = size.height - barHeight;
       canvas.drawRRect(

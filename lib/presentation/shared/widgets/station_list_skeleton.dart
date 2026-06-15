@@ -47,13 +47,13 @@ class _SkeletonTile extends StatelessWidget {
   final Color color;
 
   Widget _bar(double width, double height) => Container(
-        width: width,
-        height: height,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(6),
-        ),
-      );
+    width: width,
+    height: height,
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(6),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -73,11 +73,7 @@ class _SkeletonTile extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _bar(160, 14),
-              const SizedBox(height: 8),
-              _bar(100, 12),
-            ],
+            children: [_bar(160, 14), const SizedBox(height: 8), _bar(100, 12)],
           ),
         ],
       ),

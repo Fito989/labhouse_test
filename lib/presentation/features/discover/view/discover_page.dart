@@ -18,25 +18,25 @@ class DiscoverPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.appTitle),
-        titleTextStyle: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+        titleTextStyle: Theme.of(
+          context,
+        ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
       ),
       body: BlocBuilder<StationsCubit, StationsState>(
         builder: (context, state) => switch (state) {
           StationsLoading() => const StationListSkeleton(),
           StationsError(:final failure) => AppError(
-              message: failure.message,
-              onRetry: () => context.read<StationsCubit>().load(),
-            ),
+            message: failure.message,
+            onRetry: () => context.read<StationsCubit>().load(),
+          ),
           StationsLoaded(:final stations) => RefreshIndicator(
-              onRefresh: () => context.read<StationsCubit>().load(),
-              child: ListView.builder(
-                padding: const EdgeInsets.only(bottom: 16),
-                itemCount: stations.length,
-                itemBuilder: (context, i) => StationTile(station: stations[i]),
-              ),
+            onRefresh: () => context.read<StationsCubit>().load(),
+            child: ListView.builder(
+              padding: const EdgeInsets.only(bottom: 16),
+              itemCount: stations.length,
+              itemBuilder: (context, i) => StationTile(station: stations[i]),
             ),
+          ),
         },
       ),
     );

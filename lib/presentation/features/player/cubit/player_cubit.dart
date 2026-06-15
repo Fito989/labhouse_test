@@ -67,9 +67,11 @@ class PlayerCubit extends Cubit<PlayerState> {
       return;
     }
     final nowPlaying = _nowPlaying;
-    emit(nowPlaying == null
-        ? const PlayerStopped()
-        : PlayerActive(nowPlaying: nowPlaying, snapshot: _snapshot));
+    emit(
+      nowPlaying == null
+          ? const PlayerStopped()
+          : PlayerActive(nowPlaying: nowPlaying, snapshot: _snapshot),
+    );
   }
 
   @override

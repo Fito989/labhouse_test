@@ -139,10 +139,10 @@ class PlayerRepositoryImpl implements PlayerRepository {
   }
 
   PlaybackProcessing _mapProcessing(ProcessingState s) => switch (s) {
-        ProcessingState.idle => PlaybackProcessing.idle,
-        ProcessingState.loading => PlaybackProcessing.loading,
-        ProcessingState.buffering => PlaybackProcessing.buffering,
-        ProcessingState.ready => PlaybackProcessing.ready,
-        ProcessingState.completed => PlaybackProcessing.completed,
-      };
+    ProcessingState.idle => PlaybackProcessing.idle,
+    ProcessingState.loading => PlaybackProcessing.loading,
+    ProcessingState.buffering => PlaybackProcessing.buffering,
+    ProcessingState.ready => PlaybackProcessing.ready,
+    ProcessingState.completed => PlaybackProcessing.completed,
+  };
 }

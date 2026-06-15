@@ -95,10 +95,10 @@ class RadioRemoteDataSourceImpl implements RadioRemoteDataSource {
   }
 
   String _order(StationOrder order) => switch (order) {
-        StationOrder.votes => 'votes',
-        StationOrder.clickCount => 'clickcount',
-        StationOrder.name => 'name',
-      };
+    StationOrder.votes => 'votes',
+    StationOrder.clickCount => 'clickcount',
+    StationOrder.name => 'name',
+  };
 }
 
 /// Top-level for `compute`: extracts the `name` field from a list of objects

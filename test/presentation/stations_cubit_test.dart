@@ -22,7 +22,9 @@ void main() {
   blocTest<StationsCubit, StationsState>(
     'emits Loaded with stations on success',
     build: () {
-      when(getTopStations.call(any)).thenAnswer((_) async => const Ok(stations));
+      when(
+        getTopStations.call(any),
+      ).thenAnswer((_) async => const Ok(stations));
       return StationsCubit(getTopStations);
     },
     act: (cubit) => cubit.load(),
@@ -32,8 +34,9 @@ void main() {
   blocTest<StationsCubit, StationsState>(
     'emits Error on failure',
     build: () {
-      when(getTopStations.call(any))
-          .thenAnswer((_) async => Err(const ServerFailure()));
+      when(
+        getTopStations.call(any),
+      ).thenAnswer((_) async => const Err(ServerFailure()));
       return StationsCubit(getTopStations);
     },
     act: (cubit) => cubit.load(),

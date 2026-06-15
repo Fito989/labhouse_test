@@ -54,17 +54,17 @@ class StationDto {
   }
 
   Map<String, dynamic> toJson() => {
-        'stationuuid': uuid,
-        'name': name,
-        'url_resolved': streamUrl,
-        'favicon': favicon,
-        'country': country,
-        'codec': codec,
-        'bitrate': bitrate,
-        'tags': tags.join(','),
-        'votes': votes,
-        'lastcheckok': lastCheckOk ? 1 : 0,
-      };
+    'stationuuid': uuid,
+    'name': name,
+    'url_resolved': streamUrl,
+    'favicon': favicon,
+    'country': country,
+    'codec': codec,
+    'bitrate': bitrate,
+    'tags': tags.join(','),
+    'votes': votes,
+    'lastcheckok': lastCheckOk ? 1 : 0,
+  };
 
   static String? _nonEmpty(Object? v) {
     final s = v is String ? v.trim() : null;
@@ -72,22 +72,26 @@ class StationDto {
   }
 
   static int _asInt(Object? v) => switch (v) {
-        final int i => i,
-        final num n => n.toInt(),
-        final String s => int.tryParse(s) ?? 0,
-        _ => 0,
-      };
+    final int i => i,
+    final num n => n.toInt(),
+    final String s => int.tryParse(s) ?? 0,
+    _ => 0,
+  };
 
   static bool _asBool(Object? v) => switch (v) {
-        final bool b => b,
-        final num n => n != 0,
-        final String s => s == '1' || s.toLowerCase() == 'true',
-        _ => true,
-      };
+    final bool b => b,
+    final num n => n != 0,
+    final String s => s == '1' || s.toLowerCase() == 'true',
+    _ => true,
+  };
 
   static List<String> _csv(Object? v) {
     if (v is! String || v.trim().isEmpty) return const [];
-    return v.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    return v
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
   }
 }
 

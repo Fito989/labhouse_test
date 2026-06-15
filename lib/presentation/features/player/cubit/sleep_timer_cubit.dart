@@ -57,8 +57,10 @@ class SleepTimerCubit extends Cubit<SleepTimerState> {
 
     // Ramp the volume down over the final seconds for a gentle fade-out.
     if (_remaining <= _fadeWindow) {
-      final v = (_remaining.inMilliseconds / _fadeWindow.inMilliseconds)
-          .clamp(0.0, 1.0);
+      final v = (_remaining.inMilliseconds / _fadeWindow.inMilliseconds).clamp(
+        0.0,
+        1.0,
+      );
       await _player.setVolume(v);
     }
     emit(SleepTimerState(active: true, remaining: _remaining, total: _total));

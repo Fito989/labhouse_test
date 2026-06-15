@@ -22,10 +22,12 @@ class RadioBrowserServerResolver {
     final cached = _baseUrl;
     if (cached != null) return cached;
     try {
-      final res = await _client.get(
-        Uri.parse(ApiConstants.serverListUrl),
-        headers: const {'User-Agent': ApiConstants.userAgent},
-      ).timeout(ApiConstants.requestTimeout);
+      final res = await _client
+          .get(
+            Uri.parse(ApiConstants.serverListUrl),
+            headers: const {'User-Agent': ApiConstants.userAgent},
+          )
+          .timeout(ApiConstants.requestTimeout);
 
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
@@ -36,7 +38,8 @@ class RadioBrowserServerResolver {
               .whereType<String>()
               .toList();
           if (hosts.isNotEmpty) {
-            return _baseUrl = 'https://${hosts[Random().nextInt(hosts.length)]}';
+            return _baseUrl =
+                'https://${hosts[Random().nextInt(hosts.length)]}';
           }
         }
       }

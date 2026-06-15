@@ -17,8 +17,10 @@ void main() {
     );
 
     expect(find.text('No favorites yet'), findsOneWidget);
-    expect(find.text('Tap the heart on any station to save it here.'),
-        findsOneWidget);
+    expect(
+      find.text('Tap the heart on any station to save it here.'),
+      findsOneWidget,
+    );
     expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
   });
 }

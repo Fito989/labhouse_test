@@ -24,11 +24,13 @@ class StationTile extends StatelessWidget {
       (c) => c.isFavorite(station.uuid),
     );
     final isCurrent = context.select<PlayerCubit, bool>(
-      (c) => c.state is PlayerActive &&
+      (c) =>
+          c.state is PlayerActive &&
           (c.state as PlayerActive).station.uuid == station.uuid,
     );
     final isPlaying = context.select<PlayerCubit, bool>(
-      (c) => c.state is PlayerActive &&
+      (c) =>
+          c.state is PlayerActive &&
           (c.state as PlayerActive).station.uuid == station.uuid &&
           (c.state as PlayerActive).isPlaying,
     );
@@ -47,7 +49,11 @@ class StationTile extends StatelessWidget {
       ),
       subtitle: station.subtitle.isEmpty
           ? null
-          : Text(station.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+          : Text(
+              station.subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -57,7 +63,11 @@ class StationTile extends StatelessWidget {
               child: AudioVisualizer(playing: isPlaying, color: scheme.primary),
             ),
           IconButton(
-            icon: Icon(isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded),
+            icon: Icon(
+              isFavorite
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
+            ),
             color: isFavorite ? scheme.primary : null,
             tooltip: isFavorite ? 'Remove from favorites' : 'Add to favorites',
             onPressed: () => context.read<FavoritesCubit>().toggle(station),

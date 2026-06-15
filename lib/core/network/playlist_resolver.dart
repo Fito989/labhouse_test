@@ -16,16 +16,20 @@ class PlaylistResolver {
 
   final http.Client _client;
 
-  static final RegExp _playlistExt =
-      RegExp(r'\.(pls|m3u)(\?|$)', caseSensitive: false);
+  static final RegExp _playlistExt = RegExp(
+    r'\.(pls|m3u)(\?|$)',
+    caseSensitive: false,
+  );
 
   Future<String> resolve(String url) async {
     if (!_playlistExt.hasMatch(url)) return url; // direct stream or HLS
     try {
-      final res = await _client.get(
-        Uri.parse(url),
-        headers: const {'User-Agent': ApiConstants.userAgent},
-      ).timeout(ApiConstants.requestTimeout);
+      final res = await _client
+          .get(
+            Uri.parse(url),
+            headers: const {'User-Agent': ApiConstants.userAgent},
+          )
+          .timeout(ApiConstants.requestTimeout);
       if (res.statusCode != 200) return url;
 
       for (final rawLine in const LineSplitter().convert(res.body)) {

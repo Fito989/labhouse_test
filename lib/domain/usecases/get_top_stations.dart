@@ -11,6 +11,7 @@ class GetTopStations implements UseCase<List<Station>, int> {
   final StationRepository _repository;
 
   @override
-  Future<Result<List<Station>>> call([int limit = ApiConstants.defaultPageSize]) =>
-      _repository.getTopStations(limit: limit);
+  Future<Result<List<Station>>> call([
+    int limit = ApiConstants.defaultPageSize,
+  ]) => _repository.getTopStations(limit: limit);
 }

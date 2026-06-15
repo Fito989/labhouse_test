@@ -16,7 +16,7 @@ import 'search_state.dart';
 /// overwrite fresher results.
 class SearchCubit extends Cubit<SearchState> {
   SearchCubit(this._search, this._getTags, this._getCountries)
-      : super(const SearchState());
+    : super(const SearchState());
 
   final SearchStations _search;
   final GetTags _getTags;
@@ -37,9 +37,14 @@ class SearchCubit extends Cubit<SearchState> {
   Future<void> loadFacets() async {
     final tagsResult = await _getTags(40);
     final countriesResult = await _getCountries();
-    _tags = switch (tagsResult) { Ok(value: final v) => v, Err() => const [] };
-    _countries =
-        switch (countriesResult) { Ok(value: final v) => v, Err() => const [] };
+    _tags = switch (tagsResult) {
+      Ok(value: final v) => v,
+      Err() => const [],
+    };
+    _countries = switch (countriesResult) {
+      Ok(value: final v) => v,
+      Err() => const [],
+    };
     emit(_build(status: state.status, stations: state.stations));
   }
 
@@ -86,8 +91,13 @@ class SearchCubit extends Cubit<SearchState> {
     if (id != _requestId) return; // a newer request superseded this one
 
     emit(switch (result) {
-      Ok(value: final list) when list.isEmpty => _build(status: SearchStatus.empty),
-      Ok(value: final list) => _build(status: SearchStatus.success, stations: list),
+      Ok(value: final list) when list.isEmpty => _build(
+        status: SearchStatus.empty,
+      ),
+      Ok(value: final list) => _build(
+        status: SearchStatus.success,
+        stations: list,
+      ),
       Err(failure: final f) => _build(status: SearchStatus.failure, failure: f),
     });
   }

@@ -18,26 +18,32 @@ void main() {
     repository = StationRepositoryImpl(remote);
   });
 
-  test('getTopStations maps DTOs to entities and de-duplicates by uuid',
-      () async {
-    when(remote.getTopStations(any)).thenAnswer((_) async => const [
+  test(
+    'getTopStations maps DTOs to entities and de-duplicates by uuid',
+    () async {
+      when(remote.getTopStations(any)).thenAnswer(
+        (_) async => const [
           StationDto(uuid: 'a', name: 'A', streamUrl: 'u1'),
           StationDto(uuid: 'a', name: 'A duplicate', streamUrl: 'u1'),
           StationDto(uuid: 'b', name: 'B', streamUrl: 'u2'),
-        ]);
+        ],
+      );
 
-    final result = await repository.getTopStations(limit: 10);
+      final result = await repository.getTopStations(limit: 10);
 
-    expect(result, isA<Ok<List<Station>>>());
-    final stations = (result as Ok<List<Station>>).value;
-    expect(stations.map((s) => s.uuid), ['a', 'b']);
-  });
+      expect(result, isA<Ok<List<Station>>>());
+      final stations = (result as Ok<List<Station>>).value;
+      expect(stations.map((s) => s.uuid), ['a', 'b']);
+    },
+  );
 
   test('drops entries without a stream URL', () async {
-    when(remote.getTopStations(any)).thenAnswer((_) async => const [
-          StationDto(uuid: 'a', name: 'A', streamUrl: ''),
-          StationDto(uuid: 'b', name: 'B', streamUrl: 'u'),
-        ]);
+    when(remote.getTopStations(any)).thenAnswer(
+      (_) async => const [
+        StationDto(uuid: 'a', name: 'A', streamUrl: ''),
+        StationDto(uuid: 'b', name: 'B', streamUrl: 'u'),
+      ],
+    );
 
     final result = await repository.getTopStations();
     final stations = (result as Ok<List<Station>>).value;

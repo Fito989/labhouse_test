@@ -16,8 +16,9 @@ void main() {
   blocTest<FavoritesCubit, List<Station>>(
     'emits the list pushed by the repository stream',
     build: () {
-      when(repository.watchFavorites())
-          .thenAnswer((_) => Stream.value(const [station]));
+      when(
+        repository.watchFavorites(),
+      ).thenAnswer((_) => Stream.value(const [station]));
       return FavoritesCubit(repository);
     },
     expect: () => const [
@@ -26,8 +27,9 @@ void main() {
   );
 
   test('toggle delegates to the repository', () async {
-    when(repository.watchFavorites())
-        .thenAnswer((_) => Stream<List<Station>>.empty());
+    when(
+      repository.watchFavorites(),
+    ).thenAnswer((_) => const Stream<List<Station>>.empty());
     final cubit = FavoritesCubit(repository);
 
     await cubit.toggle(station);

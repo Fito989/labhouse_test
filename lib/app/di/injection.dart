@@ -46,17 +46,23 @@ Future<void> configureDependencies() async {
   // Data sources
   sl
     ..registerLazySingleton<RadioRemoteDataSource>(
-        () => RadioRemoteDataSourceImpl(sl(), sl()))
+      () => RadioRemoteDataSourceImpl(sl(), sl()),
+    )
     ..registerLazySingleton<FavoritesLocalDataSource>(
-        () => FavoritesLocalDataSourceImpl(sl()));
+      () => FavoritesLocalDataSourceImpl(sl()),
+    );
 
   // Repositories
   sl
-    ..registerLazySingleton<StationRepository>(() => StationRepositoryImpl(sl()))
+    ..registerLazySingleton<StationRepository>(
+      () => StationRepositoryImpl(sl()),
+    )
     ..registerLazySingleton<FavoritesRepository>(
-        () => FavoritesRepositoryImpl(sl()))
+      () => FavoritesRepositoryImpl(sl()),
+    )
     ..registerLazySingleton<PlayerRepository>(
-        () => PlayerRepositoryImpl(sl(), sl()));
+      () => PlayerRepositoryImpl(sl(), sl()),
+    );
 
   // Use cases
   sl

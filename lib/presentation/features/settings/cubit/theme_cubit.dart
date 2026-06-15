@@ -18,9 +18,7 @@ class ThemeState extends Equatable {
 /// Holds the theme mode (persisted) and the current accent seed color, which
 /// the Now Playing screen updates from the active station's artwork (X4).
 class ThemeCubit extends Cubit<ThemeState> {
-  ThemeCubit(SharedPreferences prefs)
-      : _prefs = prefs,
-        super(_initial(prefs));
+  ThemeCubit(SharedPreferences prefs) : _prefs = prefs, super(_initial(prefs));
 
   final SharedPreferences _prefs;
   static const String _modeKey = 'theme_mode';
@@ -28,7 +26,10 @@ class ThemeCubit extends Cubit<ThemeState> {
   static ThemeState _initial(SharedPreferences prefs) {
     final stored = prefs.getInt(_modeKey) ?? ThemeMode.dark.index;
     final index = stored.clamp(0, ThemeMode.values.length - 1);
-    return ThemeState(mode: ThemeMode.values[index], seed: AppTheme.defaultSeed);
+    return ThemeState(
+      mode: ThemeMode.values[index],
+      seed: AppTheme.defaultSeed,
+    );
   }
 
   void setMode(ThemeMode mode) {

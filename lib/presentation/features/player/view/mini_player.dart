@@ -42,7 +42,11 @@ class _ActiveBar extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: Row(
             children: [
-              StationArtwork(url: nowPlaying.station.faviconUrl, size: 44, radius: 10),
+              StationArtwork(
+                url: nowPlaying.station.faviconUrl,
+                size: 44,
+                radius: 10,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -81,10 +85,13 @@ class _ActiveBar extends StatelessWidget {
               else
                 IconButton(
                   iconSize: 32,
-                  icon: Icon(active.isPlaying
-                      ? Icons.pause_rounded
-                      : Icons.play_arrow_rounded),
-                  onPressed: () => context.read<PlayerCubit>().togglePlayPause(),
+                  icon: Icon(
+                    active.isPlaying
+                        ? Icons.pause_rounded
+                        : Icons.play_arrow_rounded,
+                  ),
+                  onPressed: () =>
+                      context.read<PlayerCubit>().togglePlayPause(),
                 ),
             ],
           ),
@@ -128,7 +135,10 @@ class _ErrorBar extends StatelessWidget {
                   ),
                   Text(
                     l10n.playbackError,
-                    style: TextStyle(fontSize: 12, color: scheme.onErrorContainer),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onErrorContainer,
+                    ),
                   ),
                 ],
               ),
@@ -136,7 +146,8 @@ class _ErrorBar extends StatelessWidget {
             IconButton(
               icon: Icon(Icons.refresh_rounded, color: scheme.onErrorContainer),
               tooltip: l10n.retry,
-              onPressed: () => context.read<PlayerCubit>().play(failure.station),
+              onPressed: () =>
+                  context.read<PlayerCubit>().play(failure.station),
             ),
             IconButton(
               icon: Icon(Icons.close_rounded, color: scheme.onErrorContainer),

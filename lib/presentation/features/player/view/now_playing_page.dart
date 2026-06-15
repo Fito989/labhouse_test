@@ -54,7 +54,8 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
         size: const Size(120, 120),
         maximumColorCount: 8,
       );
-      final color = palette.vibrantColor?.color ??
+      final color =
+          palette.vibrantColor?.color ??
           palette.dominantColor?.color ??
           palette.mutedColor?.color;
       if (!mounted) return;
@@ -70,17 +71,21 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
 
     return BlocConsumer<PlayerCubit, PlayerState>(
       listener: (context, state) {
-        if (state is PlayerActive) _applyAdaptiveColor(state.station.faviconUrl);
+        if (state is PlayerActive) {
+          _applyAdaptiveColor(state.station.faviconUrl);
+        }
       },
       builder: (context, state) => switch (state) {
         final PlayerActive active => _NowPlayingView(active: active),
         final PlayerFailure failure => _MessageScaffold(
-            title: failure.station.name,
-            message: l10n.playbackError,
-            onRetry: () => context.read<PlayerCubit>().play(failure.station),
-          ),
-        PlayerStopped() =>
-          _MessageScaffold(title: l10n.nowPlaying, message: '—'),
+          title: failure.station.name,
+          message: l10n.playbackError,
+          onRetry: () => context.read<PlayerCubit>().play(failure.station),
+        ),
+        PlayerStopped() => _MessageScaffold(
+          title: l10n.nowPlaying,
+          message: '—',
+        ),
       },
     );
   }
@@ -148,18 +153,20 @@ class _NowPlayingView extends StatelessWidget {
                 Text(
                   station.name,
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                    fontWeight: FontWeight.bold,
+                  ),
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  nowPlaying.hasTrackInfo ? nowPlaying.display : station.subtitle,
+                  nowPlaying.hasTrackInfo
+                      ? nowPlaying.display
+                      : station.subtitle,
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
+                    color: scheme.onSurfaceVariant,
+                  ),
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -241,7 +248,9 @@ class _VolumeControl extends StatelessWidget {
     return Row(
       children: [
         IconButton(
-          icon: Icon(muted ? Icons.volume_off_rounded : Icons.volume_up_rounded),
+          icon: Icon(
+            muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+          ),
           onPressed: () => cubit.setVolume(muted ? 1 : 0),
         ),
         Expanded(
@@ -264,8 +273,9 @@ class _Controls extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final station = active.station;
-    final isFavorite =
-        context.select<FavoritesCubit, bool>((c) => c.isFavorite(station.uuid));
+    final isFavorite = context.select<FavoritesCubit, bool>(
+      (c) => c.isFavorite(station.uuid),
+    );
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -309,9 +319,11 @@ class _PlayButton extends StatelessWidget {
           : IconButton(
               iconSize: 44,
               color: scheme.onPrimary,
-              icon: Icon(active.isPlaying
-                  ? Icons.pause_rounded
-                  : Icons.play_arrow_rounded),
+              icon: Icon(
+                active.isPlaying
+                    ? Icons.pause_rounded
+                    : Icons.play_arrow_rounded,
+              ),
               onPressed: () => context.read<PlayerCubit>().togglePlayPause(),
             ),
     );
@@ -382,7 +394,11 @@ class _SleepButton extends StatelessWidget {
 }
 
 class _MessageScaffold extends StatelessWidget {
-  const _MessageScaffold({required this.title, required this.message, this.onRetry});
+  const _MessageScaffold({
+    required this.title,
+    required this.message,
+    this.onRetry,
+  });
 
   final String title;
   final String message;

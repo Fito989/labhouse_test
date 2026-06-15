@@ -55,7 +55,9 @@ class _SearchPageState extends State<SearchPage> {
         builder: (context, state) => Column(
           children: [
             _Filters(state: state),
-            Expanded(child: _Results(state: state, l10n: l10n)),
+            Expanded(
+              child: _Results(state: state, l10n: l10n),
+            ),
           ],
         ),
       ),
@@ -107,7 +109,10 @@ class _Filters extends StatelessWidget {
               leadingIcon: const Icon(Icons.public_rounded),
               onSelected: cubit.selectCountry,
               dropdownMenuEntries: [
-                const DropdownMenuEntry<String?>(value: null, label: 'All countries'),
+                const DropdownMenuEntry<String?>(
+                  value: null,
+                  label: 'All countries',
+                ),
                 ...state.countries.map(
                   (c) => DropdownMenuEntry<String?>(value: c, label: c),
                 ),
@@ -129,25 +134,25 @@ class _Results extends StatelessWidget {
   Widget build(BuildContext context) {
     return switch (state.status) {
       SearchStatus.idle => AppEmpty(
-          icon: Icons.search_rounded,
-          title: l10n.searchPrompt,
-          message: l10n.searchPromptMessage,
-        ),
+        icon: Icons.search_rounded,
+        title: l10n.searchPrompt,
+        message: l10n.searchPromptMessage,
+      ),
       SearchStatus.loading => const StationListSkeleton(),
       SearchStatus.empty => AppEmpty(
-          icon: Icons.search_off_rounded,
-          title: l10n.noResultsTitle,
-          message: l10n.noResultsMessage,
-        ),
+        icon: Icons.search_off_rounded,
+        title: l10n.noResultsTitle,
+        message: l10n.noResultsMessage,
+      ),
       SearchStatus.failure => AppError(
-          message: state.failure?.message ?? l10n.errorTitle,
-          onRetry: () => context.read<SearchCubit>().retry(),
-        ),
+        message: state.failure?.message ?? l10n.errorTitle,
+        onRetry: () => context.read<SearchCubit>().retry(),
+      ),
       SearchStatus.success => ListView.builder(
-          padding: const EdgeInsets.only(bottom: 16),
-          itemCount: state.stations.length,
-          itemBuilder: (context, i) => StationTile(station: state.stations[i]),
-        ),
+        padding: const EdgeInsets.only(bottom: 16),
+        itemCount: state.stations.length,
+        itemBuilder: (context, i) => StationTile(station: state.stations[i]),
+      ),
     };
   }
 }

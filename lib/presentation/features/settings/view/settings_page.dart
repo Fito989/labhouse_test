@@ -17,7 +17,10 @@ class SettingsPage extends StatelessWidget {
         builder: (context, theme) => ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(l10n.themeMode, style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              l10n.themeMode,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 12),
             SegmentedButton<ThemeMode>(
               segments: [
@@ -46,7 +49,8 @@ class SettingsPage extends StatelessWidget {
               icon: const Icon(Icons.info_outline_rounded),
               applicationName: l10n.appTitle,
               applicationVersion: '1.0.0',
-              applicationLegalese: '© 2026 Pol Bernal · Stations from Radio Browser',
+              applicationLegalese:
+                  '© 2026 Pol Bernal · Stations from Radio Browser',
               child: Text(l10n.about),
             ),
           ],
