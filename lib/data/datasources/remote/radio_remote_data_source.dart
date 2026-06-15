@@ -1,0 +1,116 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+
+import '../../../core/constants/api_constants.dart';
+import '../../../core/error/exceptions.dart';
+import '../../../core/network/radio_browser_server_resolver.dart';
+import '../../../domain/entities/station_filter.dart';
+import '../../models/station_dto.dart';
+
+abstract interface class RadioRemoteDataSource {
+  Future<List<StationDto>> getTopStations(int limit);
+  Future<List<StationDto>> searchStations(StationFilter filter);
+  Future<List<String>> getTags(int limit);
+  Future<List<String>> getCountries();
+  Future<void> registerClick(String uuid);
+}
+
+class RadioRemoteDataSourceImpl implements RadioRemoteDataSource {
+  RadioRemoteDataSourceImpl(this._client, this._resolver);
+
+  final http.Client _client;
+  final RadioBrowserServerResolver _resolver;
+
+  Future<String> _getBody(String path, [Map<String, String>? query]) async {
+    final base = await _resolver.resolve();
+    final uri = Uri.parse('$base$path').replace(queryParameters: query);
+    final http.Response res;
+    try {
+      res = await _client
+          .get(uri, headers: const {'User-Agent': ApiConstants.userAgent})
+          .timeout(ApiConstants.requestTimeout);
+    } catch (_) {
+      throw const NetworkException();
+    }
+    if (res.statusCode != 200) {
+      throw ServerException('HTTP ${res.statusCode}');
+    }
+    return res.body;
+  }
+
+  @override
+  Future<List<StationDto>> getTopStations(int limit) async {
+    final body = await _getBody(ApiConstants.topVote(limit), const {
+      'hidebroken': 'true',
+    });
+    return compute(parseStationList, body);
+  }
+
+  @override
+  Future<List<StationDto>> searchStations(StationFilter filter) async {
+    final reverse = filter.order != StationOrder.name;
+    final query = <String, String>{
+      'hidebroken': 'true',
+      'limit': '${filter.pageSize}',
+      'offset': '${filter.offset}',
+      'order': _order(filter.order),
+      'reverse': '$reverse',
+      if (filter.query case final q? when q.trim().isNotEmpty) 'name': q.trim(),
+      'tag': ?filter.tag,
+      'country': ?filter.country,
+      'language': ?filter.language,
+    };
+    final body = await _getBody(ApiConstants.search, query);
+    return compute(parseStationList, body);
+  }
+
+  @override
+  Future<List<String>> getTags(int limit) async {
+    final body = await _getBody(ApiConstants.tags, {
+      'order': 'stationcount',
+      'reverse': 'true',
+      'limit': '$limit',
+    });
+    return compute(parseNameList, body);
+  }
+
+  @override
+  Future<List<String>> getCountries() async {
+    final body = await _getBody(ApiConstants.countries, const {
+      'order': 'stationcount',
+      'reverse': 'true',
+    });
+    return compute(parseNameList, body);
+  }
+
+  @override
+  Future<void> registerClick(String uuid) async {
+    try {
+      await _getBody(ApiConstants.registerClick(uuid));
+    } catch (_) {
+      // best-effort; a failed click count must never break playback
+    }
+  }
+
+  String _order(StationOrder order) => switch (order) {
+        StationOrder.votes => 'votes',
+        StationOrder.clickCount => 'clickcount',
+        StationOrder.name => 'name',
+      };
+}
+
+/// Top-level for `compute`: extracts the `name` field from a list of objects
+/// (used for tags and countries).
+List<String> parseNameList(String body) {
+  final decoded = jsonDecode(body);
+  if (decoded is! List) return const [];
+  return decoded
+      .whereType<Map<String, dynamic>>()
+      .map((e) => e['name'])
+      .whereType<String>()
+      .map((e) => e.trim())
+      .where((e) => e.isNotEmpty)
+      .toList();
+}

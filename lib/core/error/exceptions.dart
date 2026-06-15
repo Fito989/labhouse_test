@@ -28,3 +28,12 @@ class CacheException implements Exception {
   @override
   String toString() => 'CacheException: $message';
 }
+
+class PlaybackException implements Exception {
+  const PlaybackException([this.message = 'Playback error']);
+
+  final String message;
+
+  @override
+  String toString() => 'PlaybackException: $message';
+}
