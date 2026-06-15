@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
@@ -98,7 +99,9 @@ class PlayerRepositoryImpl implements PlayerRepository {
         ),
       );
       await _player.play();
-    } catch (_) {
+    } catch (e, stackTrace) {
+      debugPrint('Playback failed for "${station.name}" (${station.streamUrl}): $e');
+      debugPrintStack(stackTrace: stackTrace);
       _snapshot = _snapshot.copyWith(
         processing: PlaybackProcessing.idle,
         playing: false,
