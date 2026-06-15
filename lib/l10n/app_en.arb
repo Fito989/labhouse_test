@@ -1,0 +1,43 @@
+{
+  "@@locale": "en",
+  "appTitle": "Wavelength",
+  "discoverTab": "Discover",
+  "favoritesTab": "Favorites",
+  "settingsTab": "Settings",
+  "searchHint": "Search stations",
+  "topStations": "Top stations",
+  "trending": "Trending",
+  "noFavoritesTitle": "No favorites yet",
+  "noFavoritesMessage": "Tap the heart on any station to save it here.",
+  "noResultsTitle": "No stations found",
+  "noResultsMessage": "Try a different search or filter.",
+  "errorTitle": "Something went wrong",
+  "retry": "Retry",
+  "live": "LIVE",
+  "nowPlaying": "Now playing",
+  "connecting": "Connecting…",
+  "buffering": "Buffering…",
+  "offline": "You're offline",
+  "playbackError": "Couldn't play this station",
+  "tryAnother": "Try another station",
+  "volume": "Volume",
+  "sleepTimer": "Sleep timer",
+  "sleepTimerOff": "Off",
+  "sleepInMinutes": "Sleep in {minutes} min",
+  "@sleepInMinutes": {
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "stationCount": "{count, plural, =0{No stations} =1{1 station} other{{count} stations}}",
+  "@stationCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "themeMode": "Theme",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "about": "About"
+}
