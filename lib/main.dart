@@ -12,12 +12,11 @@ import 'presentation/features/settings/cubit/theme_cubit.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Enables background playback + lock-screen/notification controls (X2).
-  await JustAudioBackground.init(
-    androidNotificationChannelId: 'com.polbernal.wavelength.audio',
-    androidNotificationChannelName: 'Wavelength playback',
-    androidNotificationOngoing: true,
-  );
+  // Background playback + lock-screen/notification controls (X2).
+  // Best-effort: on some devices/emulators this native init can stall or fail,
+  // and it must never block app startup — foreground playback still works
+  // without it, so we time it out and carry on.
+  await _initBackgroundAudio();
 
   await configureDependencies();
 
@@ -32,4 +31,19 @@ Future<void> main() async {
       child: const WavelengthApp(),
     ),
   );
+}
+
+Future<void> _initBackgroundAudio() async {
+  try {
+    await JustAudioBackground.init(
+      androidNotificationChannelId: 'com.polbernal.wavelength.audio',
+      androidNotificationChannelName: 'Wavelength playback',
+      androidNotificationOngoing: true,
+    ).timeout(const Duration(seconds: 8));
+  } catch (e, stackTrace) {
+    // Degrade gracefully: keep the app usable even if background audio
+    // couldn't be set up (e.g. on a flaky emulator).
+    debugPrint('JustAudioBackground.init skipped: $e');
+    debugPrintStack(stackTrace: stackTrace);
+  }
 }
