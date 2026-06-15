@@ -24,20 +24,30 @@ class RadioRemoteDataSourceImpl implements RadioRemoteDataSource {
   final RadioBrowserServerResolver _resolver;
 
   Future<String> _getBody(String path, [Map<String, String>? query]) async {
-    final base = await _resolver.resolve();
-    final uri = Uri.parse('$base$path').replace(queryParameters: query);
-    final http.Response res;
-    try {
-      res = await _client
-          .get(uri, headers: const {'User-Agent': ApiConstants.userAgent})
-          .timeout(ApiConstants.requestTimeout);
-    } catch (_) {
-      throw const NetworkException();
-    }
-    if (res.statusCode != 200) {
+    // Try up to twice: a 5xx or transport failure resets the resolved mirror so
+    // the retry lands on a different Radio Browser server (individual mirrors go
+    // up and down), turning a transient outage into a successful load.
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final base = await _resolver.resolve();
+      final uri = Uri.parse('$base$path').replace(queryParameters: query);
+      final http.Response res;
+      try {
+        res = await _client
+            .get(uri, headers: const {'User-Agent': ApiConstants.userAgent})
+            .timeout(ApiConstants.requestTimeout);
+      } catch (_) {
+        _resolver.reset();
+        if (attempt == 0) continue;
+        throw const NetworkException();
+      }
+      if (res.statusCode == 200) return res.body;
+      if (res.statusCode >= 500) {
+        _resolver.reset();
+        if (attempt == 0) continue;
+      }
       throw ServerException('HTTP ${res.statusCode}');
     }
-    return res.body;
+    throw const ServerException();
   }
 
   @override
