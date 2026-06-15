@@ -31,18 +31,46 @@ empty / error states throughout.
 
 ---
 
+## How it works
+
+Open the app and you land on **Discover** — a live list of the most-voted stations.
+
+- **Tap any station** to start playing instantly. A **mini-player** docks above the bottom
+  navigation and stays visible as you move between tabs.
+- **Tap the mini-player** to open the full **Now Playing** screen: large artwork, the live
+  track title (when the stream broadcasts it), a volume slider, a sleep timer, and a
+  favorite toggle. The screen's accent color adapts to the station's logo.
+- **Search** finds stations by name and filters by genre and country.
+- **Favorites** ❤️ are saved on device and appear in their own tab, in sync everywhere.
+- Playback **continues in the background**, with controls on the lock screen / notification
+  shade and from headset/Bluetooth buttons.
+- **Settings** switches between light / dark / system themes.
+
+Under the hood, a tap flows `UI → Cubit → use case → repository → Radio Browser API`; the
+response is parsed off the main thread, mapped to domain entities, and emitted back as
+sealed states the UI renders exhaustively.
+
+---
+
 ## Getting started
 
 ### Prerequisites
 - Flutter SDK **3.44+** (Dart 3.12+) — verify with `flutter --version`
 - An Android device or emulator (**API 23+**)
 
-### Run the app
+### Quick start (from a fresh clone)
 ```bash
-flutter pub get      # also generates localizations
-flutter run          # on a connected Android device/emulator
+flutter pub get      # installs dependencies + generates localizations
+flutter run          # launches on a connected device/emulator
 ```
-That's it — no API keys or `.env` needed.
+No API keys, no `.env`, and no code generation needed just to run the app.
+
+### Choosing a device / emulator
+```bash
+flutter devices                            # list connected devices & running emulators
+flutter emulators                          # list installed emulators
+flutter emulators --launch <emulator_id>   # boot one, then run `flutter run`
+```
 
 ### Build a release APK
 ```bash
