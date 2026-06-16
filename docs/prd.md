@@ -6,10 +6,10 @@
 |---|---|
 | **Product name** | Wavelength |
 | **Document type** | Product Requirements Document (PRD) |
-| **Version** | 1.0 |
-| **Status** | Draft for review |
+| **Version** | 1.1 |
+| **Status** | Implemented (v1) |
 | **Owner** | Pol Bernal |
-| **Last updated** | 2026-06-15 |
+| **Last updated** | 2026-06-16 |
 | **Context** | Labhouse Flutter Technical Test — Option A |
 | **Related docs** | `docs/tech_prd.md` (technical design, derived from this PRD) |
 
@@ -222,14 +222,18 @@ Users can set a sleep timer (15 / 30 / 45 / 60 min or custom). When it expires, 
 **gently fades out** before stopping — ideal for falling asleep to a station. A countdown
 is visible on the Now Playing screen and can be cancelled/extended at any time.
 
-### X4 — Adaptive Theming + Animated Audio Visualizer  *(Could — UI craft)*
+### X4 — Theming System, Motion & Animated Visualizer  *(Could — UI craft)*
 *Showcases: original, creative UI/UX.*
 
-- **Adaptive color**: the Now Playing screen extracts a color palette from the active station's logo and themes the gradient/accents to match it (Material You–style dynamic color), giving each station a unique visual identity.
-- **Live visualizer**: a tasteful animated equalizer/waveform pulses while audio plays, conveying "live" at a glance. Pauses/settles when playback is paused.
+- **Eight named color themes**: Midnight, Jade, Ember, Amethyst, Sakura, Lavender, Ocean and Sand — each a Material 3 palette that's independent of the light/dark/system toggle, so any theme works in either brightness. Chosen in Settings and persisted.
+- **Polished, tactile shell**: a frosted (blurred, translucent) floating navigation bar and mini-player, rounded cards with very soft shadows, the Oxygen typeface, rounded outlined iconography, and haptic feedback on key interactions.
+- **Calm motion**: swipeable tabs, a slide-up Now Playing that can be swiped back down to dismiss, and animated state transitions throughout.
+- **Live visualizer**: a tasteful animated equalizer pulses while audio plays and settles when paused.
 
-> **Stretch / bonus ideas (not committed):** "Surprise me" random station, recently-played
-> history, multi-language localization (i18n), and station sharing via deep link.
+> **Shipped beyond the original brief, too:** full multi-language localization (English +
+> Spanish — including the search filters and the system media notification) and a custom app
+> icon. Remaining stretch ideas (not committed): "Surprise me" random station and
+> recently-played history.
 
 ---
 
@@ -254,7 +258,7 @@ is visible on the Now Playing screen and can be cancelled/extended at any time.
 - **One-tap to sound.** The shortest possible path from intent to audio. Persistent mini-player so control is always within reach.
 - **Always communicate state.** Loading, buffering, playing, paused, error, offline — never leave the user guessing.
 - **Calm motion.** Purposeful animations (shared-element transition into Now Playing, fade-outs, visualizer) that inform rather than distract.
-- **Dark-first, modern aesthetic.** A dark theme suited to music/late-night listening, with adaptive accent color per station (X4). Light theme supported.
+- **Themeable, modern aesthetic.** Eight named color palettes that each work in light or dark, with a frosted floating nav/mini-player and soft-shadowed rounded surfaces (X4).
 - **Forgiving.** Easy retry, easy undo (e.g. unfavorite), no dead ends.
 
 ---
@@ -281,12 +285,14 @@ metadata to fetch album art.
 
 ## 13. Information Architecture & Primary Flows
 
-**Top-level navigation (bottom nav):**
-1. **Discover** — top/trending + browse by genre/country, with search.
-2. **Favorites** — the user's saved stations.
-3. **(Optional) Settings** — theme, default sleep duration, about.
+**Top-level navigation (swipeable, floating nav bar):**
+1. **Discover** — the top/trending stations.
+2. **Search** — search by name + filter by genre and country.
+3. **Favorites** — the user's saved stations.
+4. **Settings** — color theme, light/dark/system, language, and about.
 
-**Persistent across tabs:** the **mini-player** (when something is playing).
+**Persistent across tabs:** the **mini-player** (when something is playing). Tabs change by
+tapping the nav or swiping horizontally.
 
 **Key flows**
 - *Discover → tap station → audio starts → mini-player appears.*

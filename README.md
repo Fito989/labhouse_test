@@ -23,11 +23,14 @@ API. The app targets **Android**.
 - 🔒 **Background playback + lock-screen / notification controls** (and headset/Bluetooth
   media buttons) via `just_audio_background`.
 - 🌙 **Sleep timer with fade-out** — playback gently fades to silence before stopping.
-- 🎨 **Adaptive theming + live visualizer** — the Now Playing screen re-themes itself to a
-  color extracted from the station's artwork, with an animated equalizer.
+- 🎨 **8 named color themes + live visualizer** — pick from eight palettes (Midnight, Jade,
+  Ember, Amethyst, Sakura, Lavender, Ocean, Sand), each independent of light/dark, plus an
+  animated equalizer on the Now Playing screen.
 
-Plus: light/dark/system theme, English + Spanish localization, and graceful loading /
-empty / error states throughout.
+Plus a heavily polished shell: a **frosted floating nav bar & mini-player**, **haptic
+feedback** across interactions, **swipe-down-to-dismiss** Now Playing, a custom app icon,
+the Oxygen typeface, full **English + Spanish localization** (UI, search filters *and* the
+media notification), and graceful loading / empty / error states throughout.
 
 ---
 
@@ -35,16 +38,19 @@ empty / error states throughout.
 
 Open the app and you land on **Discover** — a live list of the most-voted stations.
 
-- **Tap any station** to start playing instantly. A **mini-player** docks above the bottom
-  navigation and stays visible as you move between tabs.
+- **Tap any station** to start playing instantly. A frosted **mini-player** floats above the
+  bottom navigation and stays visible as you move between tabs (swipe horizontally to switch
+  tabs).
 - **Tap the mini-player** to open the full **Now Playing** screen: large artwork, the live
   track title (when the stream broadcasts it), a volume slider, a sleep timer, and a
-  favorite toggle. The screen's accent color adapts to the station's logo.
-- **Search** finds stations by name and filters by genre and country.
+  favorite toggle. **Swipe it down** to minimize it back to the mini-player.
+- **Search** is its own tab — find stations by name (debounced) and filter by genre and
+  country, with the filter labels localized to the active language.
 - **Favorites** ❤️ are saved on device and appear in their own tab, in sync everywhere.
 - Playback **continues in the background**, with controls on the lock screen / notification
   shade and from headset/Bluetooth buttons.
-- **Settings** switches between light / dark / system themes.
+- **Settings** offers eight color themes, a light / dark / system toggle, and the app
+  language (English / Español).
 
 Under the hood, a tap flows `UI → Cubit → use case → repository → Radio Browser API`; the
 response is parsed off the main thread, mapped to domain entities, and emitted back as

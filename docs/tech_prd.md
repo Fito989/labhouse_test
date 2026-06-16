@@ -6,10 +6,10 @@
 |---|---|
 | **Product** | Wavelength — internet radio streaming app |
 | **Document type** | Technical PRD / Software Design Document |
-| **Version** | 1.0 |
-| **Status** | Draft for review |
+| **Version** | 1.1 |
+| **Status** | Implemented (v1) |
 | **Owner** | Pol Bernal |
-| **Last updated** | 2026-06-15 |
+| **Last updated** | 2026-06-16 |
 | **Target platform** | **Android** (code kept platform-portable; iOS configuration out of scope) |
 | **Source PRD** | [`docs/prd.md`](prd.md) v1.0 |
 
@@ -72,16 +72,17 @@ backend services, accounts/cloud sync, and everything listed as a non-goal in th
 | **State management** | **`flutter_bloc` using `Cubit`** | Requested. Cubit gives predictable, low-boilerplate state without an event layer. States modeled as **`sealed` classes** for exhaustive, type-safe rendering. |
 | **Immutability / equality** | `equatable` | Value equality for states/entities → correct rebuild gating and easy testing. |
 | **DI / service locator** | `get_it` | Decouples construction from usage; trivial to swap fakes in tests. Cubits provided via `BlocProvider`, repositories/services resolved from `get_it`. |
-| **Routing** | `go_router` (`StatefulShellRoute.indexedStack`) | Declarative routing, persistent bottom-nav shell, deep links (station sharing). |
+| **Routing** | `go_router` — swipeable `PageView` shell + custom floating nav | Declarative routing; tabs persist and can be swiped; Now Playing is a non-opaque, drag-to-dismiss pushed route. |
 | **Networking** | `http` + injected `http.Client` | Lightweight, well-supported; injectable client enables mocking. |
 | **JSON** | Manual serialization via `dart:convert` + **pattern-matched `fromJson`** | Type-safe, dependency-free; heavy parsing offloaded to an isolate with `compute()`. |
 | **Audio** | `just_audio` + `just_audio_background` (+ `audio_session`) | `just_audio` streams playback **and surfaces ICY metadata**; `just_audio_background` adds background + lock-screen/notification controls and media-button handling. |
 | **Local storage** | `shared_preferences` (behind a data-source interface) | Simplest robust store for the favorites list (persisted as JSON); deliberately lightweight for a test. Swappable for `hive_ce`/`drift`/`isar` if it ever needs to scale. |
 | **Images** | `cached_network_image` | Disk/memory caching of station logos → smooth scrolling, less network. |
-| **Adaptive color (X4)** | `palette_generator` | Extracts a palette from the station logo to theme Now Playing. |
+| **Theming (X4)** | 8 `ColorScheme.fromSeed` palettes + `google_fonts` (Oxygen) + `material_symbols_icons` | Eight named themes decoupled from brightness; Oxygen typeface; rounded outlined icons. |
+| **App icon** | `flutter_launcher_icons` + `image` (dev) | The "Resonance" ripple mark, drawn by `tool/generate_icon.dart` and wired as adaptive + legacy launcher icons. |
 | **Connectivity** | `connectivity_plus` | Detect offline state for resilient UX. |
 | **Error model** | Custom `sealed Result<T>` + `sealed Failure` | No external dep; pairs with pattern matching for exhaustive handling. |
-| **Localization** | `flutter_localizations` + `intl` (ARB) | Type-safe i18n (en/es), shows production readiness. |
+| **Localization** | `flutter_localizations` + `intl` (ARB) | Type-safe i18n (en/es) across UI, search filters (ISO country + genre tables) and the media notification. |
 | **Testing** | `flutter_test`, `bloc_test`, `mockito`, `integration_test`, `coverage` | Full pyramid: unit → cubit → widget → integration, with LCOV coverage. |
 | **Lints** | `flutter_lints` + strict analyzer | Enforced quality gate. |
 
@@ -154,16 +155,17 @@ lib/
 ├── app/
 │   ├── app.dart                    # MaterialApp.router, theme, top-level BlocProviders
 │   ├── di/injection.dart           # get_it registrations
-│   ├── router/app_router.dart      # go_router config (shell + routes + deep links)
-│   └── theme/                      # ThemeData, color schemes, typography, design tokens
+│   ├── router/app_router.dart      # go_router: PageView shell + floating nav + Now Playing route
+│   └── theme/                      # app_palettes (8 seeds), app_theme, design tokens
 ├── core/
 │   ├── error/                      # failure.dart, result.dart
 │   ├── network/                    # api_client.dart, radio_browser_server_resolver.dart, exceptions
 │   ├── usecase/usecase.dart        # base UseCase<Type, Params>
-│   ├── constants/                  # api paths, durations, breakpoints
-│   └── extensions/                 # context, string, duration helpers
+│   ├── constants/                  # api paths, durations
+│   ├── extensions/                 # string_casing (title-case) + helpers
+│   └── i18n/geo_names.dart         # localized country + genre name tables
 ├── domain/
-│   ├── entities/                   # station.dart, now_playing.dart, station_filter.dart
+│   ├── entities/                   # station.dart, country.dart, now_playing.dart, station_filter.dart
 │   ├── repositories/               # station_repository.dart, favorites_repository.dart, player_repository.dart
 │   └── usecases/                   # get_top_stations.dart, search_stations.dart, toggle_favorite.dart, ...
 ├── data/
@@ -179,13 +181,15 @@ lib/
     │   ├── search/     { cubit/ , view/ , widgets/ }
     │   ├── favorites/  { cubit/ , view/ , widgets/ }
     │   ├── player/     { cubit/ , view/ (mini_player, now_playing), widgets/ }
-    │   └── settings/   { cubit/ , view/ }
+    │   └── settings/   { cubit/ (theme + locale) , view/ }
     └── shared/
-        ├── widgets/                # station_tile, audio_visualizer, app_error, app_skeleton
-        └── theme/                  # adaptive color helpers
+        ├── widgets/                # station_tile, audio_visualizer, app_error, skeleton cards, floating_nav_bar
+        └── station_subtitle.dart   # localized "country · genre · bitrate"
 
 test/                               # mirrors lib/ ; *_test.dart
 integration_test/                   # end-to-end flows
+tool/generate_icon.dart             # draws the launcher-icon PNGs (dev-only)
+assets/icon/                        # generated icon sources (bg / fg / combined)
 ```
 
 ---
@@ -196,15 +200,16 @@ Pure Dart. Defines *what the app does*, independent of frameworks.
 
 ### 5.1 Entities
 Immutable, `Equatable`. Examples:
-- **`Station`** — `uuid`, `name`, `streamUrl` (from `url_resolved`), `faviconUrl?`, `tags`, `country?`, `codec?`, `bitrate`, `votes`, `isHealthy` (`lastcheckok`).
+- **`Station`** — `uuid`, `name`, `streamUrl` (from `url_resolved`), `faviconUrl?`, `tags`, `country?`, `countryCode` (ISO 3166-1; powers localized labels), `codec?`, `bitrate`, `votes`, `isHealthy` (`lastcheckok`).
+- **`Country`** — `code` (ISO 3166-1 alpha-2) + English `name`; backs the localized country filter (search facets return both).
 - **`NowPlaying`** — `station`, `trackTitle?`, `artist?`, `artworkUrl?` (ICY-derived, X1).
 - **`StationFilter`** — `query?`, `tag?`, `country?`, `language?`, `order`, `page` (drives search/pagination).
 - **`PlaybackSnapshot`** — `processingState`, `playing`, `volume`. *(Live radio has no fixed duration → no `position`/seek is tracked; the UI shows a **LIVE** indicator, not a scrubber — see §17.1.)*
 
 ### 5.2 Repository Contracts (interfaces)
-- `StationRepository`: `topStations`, `searchStations(StationFilter)`, `tags`, `countries`, `registerClick(uuid)`.
+- `StationRepository`: `topStations`, `searchStations(StationFilter)`, `tags`, `countries → List<Country>`, `registerClick(uuid)`.
 - `FavoritesRepository`: `watchFavorites()`, `toggle(Station)`, `isFavorite(uuid)`.
-- `PlayerRepository`: `play(Station)`, `pause`, `resume`, `stop`, `setVolume(double)`, `playbackStream`, `nowPlayingStream`.
+- `PlayerRepository`: `play(Station, {subtitle})` (the localized subtitle feeds the notification), `pause`, `resume`, `stop`, `setVolume(double)`, `playbackStream`, `nowPlayingStream`.
 
 Each data-returning method returns `Future<Result<T>>` (or `Stream<…>` for reactive data).
 
@@ -277,11 +282,13 @@ contract.
 | `PlayerCubit` | Current station, transport, volume, ICY metadata | `Stopped` · `Buffering` · `Playing(nowPlaying, volume)` · `Paused(...)` · `Error(failure)` |
 | `FavoritesCubit` | Reactive favorites list + toggle | `Loading` · `Loaded(stations)` · `Empty` |
 | `SleepTimerCubit` | Countdown + fade-out (X3) | `Inactive` · `Running(remaining)` · `Finished` |
-| `ThemeCubit` | Theme mode + adaptive seed color (X4) | `ThemeState(mode, seedColor)` |
+| `ThemeCubit` | Selected palette + theme mode (X4) | `ThemeState(palette, mode)` |
+| `LocaleCubit` | Active language (`null` = follow system) | `Locale?` |
 
-`PlayerCubit`, `FavoritesCubit`, `ThemeCubit`, `SleepTimerCubit` are **app-scoped**
-(provided above the router so they persist across tabs — required for the persistent
-mini-player). `StationsCubit`/`SearchCubit` are **route-scoped** (factory per page).
+`PlayerCubit`, `FavoritesCubit`, `ThemeCubit`, `LocaleCubit`, `SleepTimerCubit` are
+**app-scoped** (provided above the router so they persist across tabs — required for the
+persistent mini-player, theme and language). `StationsCubit`/`SearchCubit` are
+**route-scoped** (factory per page).
 
 ### 7.3 Reactive Wiring
 `PlayerCubit` subscribes to `PlayerRepository` streams (`playbackStream`,
@@ -309,20 +316,23 @@ trivially replaceable with a mock in tests. (See [Appendix A](#appendix-a--key-c
 
 ## 9. Navigation & Routing
 
-`go_router` with a `StatefulShellRoute.indexedStack` so each tab keeps its own navigation
-stack and scroll state, and the **mini-player + bottom nav persist** across tabs.
+`go_router` drives two routes; the tabbed UI is a single shell that swaps pages with a
+`PageView` (so tabs persist and can be **swiped**), and the **mini-player + floating nav
+persist** across tabs.
 
 ```
-/discover            → DiscoverPage        (branch 0)
-/favorites           → FavoritesPage       (branch 1)
-/settings            → SettingsPage        (branch 2)
-/now-playing         → NowPlayingPage      (pushed above the shell, full-screen)
-wavelength://station/:uuid  → deep-link target → resolve UUID → fetch → play (X-bonus: sharing)
+/                    → HomeScaffold   # PageView over the four tabs + FloatingNavBar + MiniPlayer
+                       ├─ Discover    (page 0)
+                       ├─ Search      (page 1)
+                       ├─ Favorites   (page 2)
+                       └─ Settings    (page 3)
+/now-playing         → NowPlayingPage # pushed full-screen (slide-up, non-opaque, drag-to-dismiss)
 ```
 
-- The shell `Scaffold` hosts the `NavigationBar` and docks the `MiniPlayer` above it (visible only when `PlayerCubit` is not `Stopped`).
-- Navigation via `context.go` / `context.push`; Now Playing is a pushed route with a shared-element/hero transition from the mini-player.
-- Deep link **`wavelength://station/:uuid`** (custom URL scheme) enables **station sharing**. A custom scheme is used deliberately: verified Android App Links would require a hosted `assetlinks.json` + signing fingerprint a test build won't have (§23, M3).
+- `HomeScaffold` owns a `PageController`; tapping the **custom `FloatingNavBar`** animates to adjacent pages and jumps for far taps (so the `PageView` doesn't briefly mount the pages in between). `extendBody: true` lets content scroll under the frosted nav + mini-player.
+- The `MiniPlayer` is docked above the nav (visible only when `PlayerCubit` is not `Stopped`); tapping it `context.push`es Now Playing.
+- **Now Playing** is a `CustomTransitionPage` that **slides up** on open and back down on close; it's marked **non-opaque** and wrapped in a vertical drag handler, so swiping it down dismisses it (reads as a sheet over the tabs, not a separate page).
+- A custom **`wavelength://station/:uuid`** URL scheme is declared at the platform level for future station sharing (§23); verified Android App Links would need a hosted `assetlinks.json` + signing fingerprint a test build won't have (M3).
 
 ---
 
@@ -371,7 +381,7 @@ and testable.
 - **Volume** (F4) → `AudioPlayer.setVolume(0.0–1.0)`; in-app slider + `+/−` + mute. Documented as **player gain**, distinct from OS hardware volume.
 - **State** → map `playerStateStream` (`ProcessingState` + `playing`) to `PlaybackSnapshot`; surfaces buffering vs playing vs error.
 - **ICY metadata (X1)** → subscribe to `icyMetadataStream`; `IcyInfo.title` carries the current "Artist – Track". `just_audio` parses the ICY protocol for us; no manual stream byte-parsing required.
-- **Background + lock screen (X2)** → `just_audio_background` publishes a `MediaItem` (title, artist, artwork) so notification/lock-screen controls and Bluetooth/headset media buttons work automatically.
+- **Background + lock screen (X2)** → `just_audio_background` publishes a `MediaItem` (title, `artist` = the **localized** "country · genre · bitrate" line, artwork) so notification/lock-screen controls and Bluetooth/headset media buttons work automatically.
 - **Audio focus / interruptions** → `just_audio_background` already configures an audio session; only reach for `audio_session` directly to customize behavior (e.g. ducking), avoiding a conflicting double-configuration. Default: pause on transient loss (calls), resume after.
 
 ### 11.3 Alternative
@@ -386,15 +396,15 @@ the lowest-risk path to the required behavior.
 | PRD Feature | Technical implementation |
 |---|---|
 | **F1 Discover/Browse** | `StationsCubit` → `GetTopStations`/`SearchStations`; `ListView.builder` (lazy) with infinite-scroll pagination; `cached_network_image` logos; shimmer skeletons for `Loading`; `ErrorRetry` for `Error`. Curated sections: Top, by genre/country. |
-| **F2 Search & Filter** | `SearchCubit` with a debounced query (≈350 ms) **+ request-id guard to drop stale responses** (§7.3); filters (tag/country/language) fetched once and cached; empty-state widget for no results. |
+| **F2 Search & Filter** | `SearchCubit` with a debounced query (≈350 ms) **+ request-id guard to drop stale responses** (§7.3); genre/country facets fetched once and cached; **filter labels localized** (ISO-code country table + genre table, §16); empty-state widget for no results. |
 | **F3 Playback + mini-player** | Tapping a tile calls `PlayStation` use case → `PlayerCubit`. `MiniPlayer` lives in the shell, shows current station + play/pause, taps through to Now Playing. Switching stations swaps the source. Buffering/error states surfaced. |
 | **F4 Controls** | Play/pause/stop + volume slider/`±`/mute, bound to `PlayerCubit`. Controls reflect real player state (no optimistic lies); compact subset in mini-player, full set in Now Playing. |
 | **F5 Favorites** | `ToggleFavorite` use case → `FavoritesRepository` (shared_preferences). Optimistic UI; reactive `watchFavorites()` keeps heart icons in sync everywhere; dedicated Favorites tab; persists across launches. |
-| **F6 Now Playing** | Full-screen route: large artwork, station info, full controls, favorite toggle, sleep-timer entry, live ICY track line, adaptive color + visualizer. **Shows a `LIVE` badge — no seek bar (live streams have no duration).** |
+| **F6 Now Playing** | Full-screen route (non-opaque, **drag-down-to-dismiss**): large artwork, station info, full controls, favorite toggle, sleep-timer entry, live ICY track line, themed gradient + visualizer. **Shows a `LIVE` badge — no seek bar (live streams have no duration).** |
 | **X1 Live track metadata** | `icyMetadataStream` → **split on the *first* ` - ` only** (titles are free-form: 0, 1, or many delimiters; no delimiter ⇒ whole string is the title) → `NowPlaying`; optional artwork via iTunes Search API by title (debounced + cached, ~20 req/min limit); fallback to station logo when absent. |
 | **X2 Background/lock-screen** | `just_audio_background` `MediaItem` + Android foreground service + media-button receiver; audio-focus handling via `audio_session`. |
 | **X3 Sleep timer + fade** | `SleepTimerCubit` runs a countdown; on expiry a **`Timer.periodic`** steps `setVolume` 1→0 over a few seconds, then `stop()` (a `Cubit` has no `vsync`, so **not** an `AnimationController`). Cancel/extend supported; countdown shown on Now Playing. |
-| **X4 Adaptive theme + visualizer** | `palette_generator` extracts a seed color from the logo → `ThemeCubit` updates a Material 3 `ColorScheme.fromSeed` for Now Playing, **falling back to a default seed when the favicon is missing/tiny/transparent/monochrome** (extraction yields no usable swatch). Visualizer = a `CustomPainter` animated equalizer gated by playback state (stylized, not raw FFT — radio streams don't expose PCM; called out honestly). |
+| **X4 Theming + visualizer** | `ThemeCubit` holds a chosen palette (one of eight) + `ThemeMode`, both persisted; each palette builds light & dark `ColorScheme.fromSeed`s, so brightness and palette are independent. Frosted floating nav/mini-player via `BackdropFilter`; Oxygen type via `google_fonts`; rounded outlined icons via `material_symbols_icons`; `HapticFeedback` on key interactions. Visualizer = a `CustomPainter` animated equalizer gated by playback state (stylized, not raw FFT — radio streams don't expose PCM; called out honestly). |
 
 ---
 
@@ -410,10 +420,12 @@ the lowest-risk path to the required behavior.
 
 ## 14. Theming & Design System
 
-- **Material 3**, dark-first (PRD §11), light theme supported; `ThemeMode` via `ThemeCubit`.
-- **Design tokens** in `app/theme/`: spacing scale, radii, durations, typography (single readable type ramp).
-- **Adaptive color (X4):** `ColorScheme.fromSeed(seedColor)` where the seed is derived from the active station's logo; animated color transitions when the station changes.
-- **Reusable components** in `presentation/shared/widgets/` (station tile, mini-player, controls, skeleton, error, visualizer) to guarantee visual consistency and maximize reuse.
+- **Material 3** with **eight named palettes** (`app/theme/app_palettes.dart`: Midnight, Jade, Ember, Amethyst, Sakura, Lavender, Ocean, Sand). Each is just a seed colour, so it builds a light **and** a dark `ColorScheme.fromSeed` — palette and brightness are independent.
+- **`ThemeCubit`** holds `(palette, mode)`; **`LocaleCubit`** holds the language. Both persist via `shared_preferences` and are applied at `MaterialApp`.
+- **Typography:** the **Oxygen** typeface via `google_fonts`; **iconography:** rounded, outlined **Material Symbols** (`material_symbols_icons`) with animated `fill`.
+- **Floating, frosted chrome:** the nav bar and mini-player use `BackdropFilter` blur + translucency over `extendBody`, with very soft shadows and large radii.
+- **Tactile + animated:** `HapticFeedback` on key actions; entrance/transition animations; tap-outside-to-dismiss focus.
+- **Reusable components** in `presentation/shared/` (station tile, mini-player, controls, skeleton cards, error, visualizer, localized-subtitle helper) for consistency and reuse.
 
 ---
 
@@ -429,9 +441,9 @@ Per Flutter adaptive guidance — base decisions on **available window space**, 
 
 ## 16. Localization
 
-- `flutter_localizations` + `intl`, `generate: true`, `l10n.yaml`, ARB files in `lib/l10n/` (`app_en.arb`, `app_es.arb`).
-- All user-facing strings via the generated `AppLocalizations`; placeholders/plurals for dynamic text (e.g. result counts, sleep-timer minutes).
-- Ships **English + Spanish** to demonstrate i18n readiness.
+- `flutter_localizations` + `intl`, `generate: true`, `l10n.yaml`, ARB files in `lib/l10n/` (`app_en.arb`, `app_es.arb`); a **`LocaleCubit`** lets the user switch language in-app (or follow the system). All UI strings go through the generated `AppLocalizations` (with placeholders/plurals for counts and sleep-timer minutes).
+- **Data localized too**, since Radio Browser returns English only: `core/i18n/geo_names.dart` maps ISO country codes → localized names and common genre tags → localized labels, with a graceful title-cased fallback. These drive the **search filters**, the **station subtitle** ("country · genre · bitrate") everywhere it appears, and the **system media notification** (the localized subtitle is threaded through `PlayerRepository.play(station, subtitle:)`).
+- Ships **English + Spanish**.
 
 ---
 
