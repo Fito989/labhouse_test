@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// A gently pulsing placeholder list shown while stations load.
+/// A gently pulsing placeholder list shown while stations load. Each item is a
+/// rounded, shadowed card matching [StationTile] so the layout doesn't jump
+/// when real data arrives.
 class StationListSkeleton extends StatefulWidget {
   const StationListSkeleton({super.key, this.itemCount = 9});
 
@@ -25,32 +27,38 @@ class _StationListSkeletonState extends State<StationListSkeleton>
 
   @override
   Widget build(BuildContext context) {
-    final base = Theme.of(context).colorScheme.surfaceContainerHighest;
+    final scheme = Theme.of(context).colorScheme;
 
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, _) {
-        final color = base.withValues(alpha: 0.35 + 0.4 * _controller.value);
+        final shimmer = Color.lerp(
+          scheme.surfaceContainerHighest,
+          scheme.outlineVariant,
+          _controller.value,
+        )!;
         return ListView.builder(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.only(top: 4, bottom: 16),
           itemCount: widget.itemCount,
-          itemBuilder: (context, _) => _SkeletonTile(color: color),
+          itemBuilder: (context, _) =>
+              _SkeletonCard(shimmer: shimmer, scheme: scheme),
         );
       },
     );
   }
 }
 
-class _SkeletonTile extends StatelessWidget {
-  const _SkeletonTile({required this.color});
+class _SkeletonCard extends StatelessWidget {
+  const _SkeletonCard({required this.shimmer, required this.scheme});
 
-  final Color color;
+  final Color shimmer;
+  final ColorScheme scheme;
 
   Widget _bar(double width, double height) => Container(
     width: width,
     height: height,
     decoration: BoxDecoration(
-      color: color,
+      color: shimmer,
       borderRadius: BorderRadius.circular(6),
     ),
   );
@@ -58,24 +66,38 @@ class _SkeletonTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(
-        children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(14),
-            ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      child: Material(
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(20),
+        elevation: 1,
+        shadowColor: scheme.shadow.withValues(alpha: 0.07),
+        surfaceTintColor: Colors.transparent,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: shimmer,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _bar(160, 14),
+                  const SizedBox(height: 8),
+                  _bar(100, 12),
+                ],
+              ),
+            ],
           ),
-          const SizedBox(width: 16),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [_bar(160, 14), const SizedBox(height: 8), _bar(100, 12)],
-          ),
-        ],
+        ),
       ),
     );
   }

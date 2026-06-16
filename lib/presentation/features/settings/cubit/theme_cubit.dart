@@ -6,40 +6,47 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../app/theme/app_palettes.dart';
 
 class ThemeState extends Equatable {
-  const ThemeState({required this.palette, this.seedOverride});
+  const ThemeState({required this.palette, required this.mode});
 
-  /// The user-selected named theme.
+  /// The user-selected accent color.
   final AppPalette palette;
 
-  /// Temporary accent override from the active station's artwork (X4); keeps
-  /// the palette's brightness but re-tints the scheme.
-  final Color? seedOverride;
+  /// Light / dark / system.
+  final ThemeMode mode;
 
-  Color get seed => seedOverride ?? palette.seed;
-  Brightness get brightness => palette.brightness;
+  Color get seed => palette.seed;
 
   @override
-  List<Object?> get props => [palette.id, seedOverride?.toARGB32()];
+  List<Object?> get props => [palette.id, mode];
 }
 
-/// Persists the chosen palette and exposes the adaptive accent override used by
-/// the Now Playing screen.
+/// Persists the chosen accent palette and light/dark mode.
 class ThemeCubit extends Cubit<ThemeState> {
   ThemeCubit(SharedPreferences prefs)
     : _prefs = prefs,
-      super(ThemeState(palette: AppPalettes.byId(prefs.getString(_key))));
+      super(
+        ThemeState(
+          palette: AppPalettes.byId(prefs.getString(_paletteKey)),
+          mode: _readMode(prefs),
+        ),
+      );
 
   final SharedPreferences _prefs;
-  static const String _key = 'palette_id';
+  static const String _paletteKey = 'palette_id';
+  static const String _modeKey = 'theme_mode';
 
-  void selectPalette(AppPalette palette) {
-    _prefs.setString(_key, palette.id);
-    emit(ThemeState(palette: palette));
+  static ThemeMode _readMode(SharedPreferences prefs) {
+    final index = prefs.getInt(_modeKey) ?? ThemeMode.dark.index;
+    return ThemeMode.values[index.clamp(0, ThemeMode.values.length - 1)];
   }
 
-  /// Adaptive color: re-tint around a color extracted from station artwork.
-  void updateSeed(Color seed) =>
-      emit(ThemeState(palette: state.palette, seedOverride: seed));
+  void selectPalette(AppPalette palette) {
+    _prefs.setString(_paletteKey, palette.id);
+    emit(ThemeState(palette: palette, mode: state.mode));
+  }
 
-  void resetSeed() => emit(ThemeState(palette: state.palette));
+  void setMode(ThemeMode mode) {
+    _prefs.setInt(_modeKey, mode.index);
+    emit(ThemeState(palette: state.palette, mode: mode));
+  }
 }

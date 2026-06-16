@@ -26,10 +26,10 @@ class PlayerCubit extends Cubit<PlayerState> {
   PlaybackSnapshot _snapshot = PlaybackSnapshot.initial;
   Station? _errorStation;
 
-  Future<void> play(Station station) async {
+  Future<void> play(Station station, {String? subtitle}) async {
     _errorStation = null;
     try {
-      await _repository.play(station);
+      await _repository.play(station, subtitle: subtitle);
     } catch (_) {
       _errorStation = station;
       emit(PlayerFailure(station, const PlaybackFailure()));

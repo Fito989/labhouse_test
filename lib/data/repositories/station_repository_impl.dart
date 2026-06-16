@@ -2,6 +2,7 @@ import '../../core/constants/api_constants.dart';
 import '../../core/error/exceptions.dart';
 import '../../core/error/failure.dart';
 import '../../core/error/result.dart';
+import '../../domain/entities/country.dart';
 import '../../domain/entities/station.dart';
 import '../../domain/entities/station_filter.dart';
 import '../../domain/repositories/station_repository.dart';
@@ -36,7 +37,7 @@ class StationRepositoryImpl implements StationRepository {
       _guard(() => _remote.getTags(limit));
 
   @override
-  Future<Result<List<String>>> getCountries() =>
+  Future<Result<List<Country>>> getCountries() =>
       _guard(() => _remote.getCountries());
 
   @override

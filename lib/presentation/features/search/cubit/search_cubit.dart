@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/failure.dart';
 import '../../../../core/error/result.dart';
+import '../../../../domain/entities/country.dart';
 import '../../../../domain/entities/station.dart';
 import '../../../../domain/entities/station_filter.dart';
 import '../../../../domain/usecases/get_countries.dart';
@@ -31,7 +32,7 @@ class SearchCubit extends Cubit<SearchState> {
   String? _tag;
   String? _country;
   List<String> _tags = const [];
-  List<String> _countries = const [];
+  List<Country> _countries = const [];
 
   /// Loads filter facets once; re-emits so the chips/dropdown appear.
   Future<void> loadFacets() async {
@@ -45,6 +46,7 @@ class SearchCubit extends Cubit<SearchState> {
       Ok(value: final v) => v,
       Err() => const [],
     };
+    if (isClosed) return;
     emit(_build(status: state.status, stations: state.stations));
   }
 
@@ -88,7 +90,7 @@ class SearchCubit extends Cubit<SearchState> {
       country: _country,
     );
     final result = await _search(filter);
-    if (id != _requestId) return; // a newer request superseded this one
+    if (id != _requestId || isClosed) return; // stale or disposed
 
     emit(switch (result) {
       Ok(value: final list) when list.isEmpty => _build(

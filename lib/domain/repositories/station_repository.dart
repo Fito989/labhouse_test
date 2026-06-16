@@ -1,4 +1,5 @@
 import '../../core/error/result.dart';
+import '../entities/country.dart';
 import '../entities/station.dart';
 import '../entities/station_filter.dart';
 
@@ -11,7 +12,7 @@ abstract interface class StationRepository {
 
   Future<Result<List<String>>> getTags({int limit});
 
-  Future<Result<List<String>>> getCountries();
+  Future<Result<List<Country>>> getCountries();
 
   /// Fire-and-forget: tells Radio Browser a station was played (powers its
   /// click/trending counts). Never throws to the caller.

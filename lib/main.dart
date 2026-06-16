@@ -7,6 +7,7 @@ import 'app/di/injection.dart';
 import 'presentation/features/favorites/cubit/favorites_cubit.dart';
 import 'presentation/features/player/cubit/player_cubit.dart';
 import 'presentation/features/player/cubit/sleep_timer_cubit.dart';
+import 'presentation/features/settings/cubit/locale_cubit.dart';
 import 'presentation/features/settings/cubit/theme_cubit.dart';
 
 Future<void> main() async {
@@ -24,6 +25,7 @@ Future<void> main() async {
     MultiBlocProvider(
       providers: [
         BlocProvider.value(value: sl<ThemeCubit>()),
+        BlocProvider.value(value: sl<LocaleCubit>()),
         BlocProvider.value(value: sl<PlayerCubit>()),
         BlocProvider.value(value: sl<FavoritesCubit>()),
         BlocProvider.value(value: sl<SleepTimerCubit>()),

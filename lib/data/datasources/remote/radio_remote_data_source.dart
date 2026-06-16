@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../../../core/constants/api_constants.dart';
 import '../../../core/error/exceptions.dart';
 import '../../../core/network/radio_browser_server_resolver.dart';
+import '../../../domain/entities/country.dart';
 import '../../../domain/entities/station_filter.dart';
 import '../../models/station_dto.dart';
 
@@ -13,7 +14,7 @@ abstract interface class RadioRemoteDataSource {
   Future<List<StationDto>> getTopStations(int limit);
   Future<List<StationDto>> searchStations(StationFilter filter);
   Future<List<String>> getTags(int limit);
-  Future<List<String>> getCountries();
+  Future<List<Country>> getCountries();
   Future<void> registerClick(String uuid);
 }
 
@@ -87,12 +88,12 @@ class RadioRemoteDataSourceImpl implements RadioRemoteDataSource {
   }
 
   @override
-  Future<List<String>> getCountries() async {
+  Future<List<Country>> getCountries() async {
     final body = await _getBody(ApiConstants.countries, const {
       'order': 'stationcount',
       'reverse': 'true',
     });
-    return compute(parseNameList, body);
+    return compute(parseCountryList, body);
   }
 
   @override
@@ -112,7 +113,7 @@ class RadioRemoteDataSourceImpl implements RadioRemoteDataSource {
 }
 
 /// Top-level for `compute`: extracts the `name` field from a list of objects
-/// (used for tags and countries).
+/// (used for tags).
 List<String> parseNameList(String body) {
   final decoded = jsonDecode(body);
   if (decoded is! List) return const [];
@@ -123,4 +124,20 @@ List<String> parseNameList(String body) {
       .map((e) => e.trim())
       .where((e) => e.isNotEmpty)
       .toList();
+}
+
+/// Top-level for `compute`: extracts `name` + `iso_3166_1` for each country so
+/// the UI can show a localized label while filtering by the English name.
+List<Country> parseCountryList(String body) {
+  final decoded = jsonDecode(body);
+  if (decoded is! List) return const [];
+  final out = <Country>[];
+  for (final e in decoded) {
+    if (e is! Map<String, dynamic>) continue;
+    final name = (e['name'] as String?)?.trim() ?? '';
+    if (name.isEmpty) continue;
+    final code = (e['iso_3166_1'] as String?)?.trim().toUpperCase() ?? '';
+    out.add(Country(code: code, name: name));
+  }
+  return out;
 }

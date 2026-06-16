@@ -22,6 +22,7 @@ import '../../presentation/features/favorites/cubit/favorites_cubit.dart';
 import '../../presentation/features/player/cubit/player_cubit.dart';
 import '../../presentation/features/player/cubit/sleep_timer_cubit.dart';
 import '../../presentation/features/search/cubit/search_cubit.dart';
+import '../../presentation/features/settings/cubit/locale_cubit.dart';
 import '../../presentation/features/settings/cubit/theme_cubit.dart';
 
 /// Service locator. Repositories/services are lazy singletons; use cases and
@@ -76,7 +77,8 @@ Future<void> configureDependencies() async {
     ..registerLazySingleton(() => PlayerCubit(sl()))
     ..registerLazySingleton(() => FavoritesCubit(sl()))
     ..registerLazySingleton(() => SleepTimerCubit(sl()))
-    ..registerLazySingleton(() => ThemeCubit(sl()));
+    ..registerLazySingleton(() => ThemeCubit(sl()))
+    ..registerLazySingleton(() => LocaleCubit(sl()));
 
   // Route-scoped cubits
   sl

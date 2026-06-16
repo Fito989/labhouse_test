@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../domain/entities/station.dart';
 import '../../features/favorites/cubit/favorites_cubit.dart';
@@ -7,10 +9,10 @@ import '../../features/player/cubit/player_cubit.dart';
 import '../../features/player/cubit/player_state.dart';
 import 'audio_visualizer.dart';
 import 'station_artwork.dart';
+import '../station_subtitle.dart';
 
-/// A station row rendered as a rounded, shadowed card that fades/slides in.
-/// Rebuilds are scoped with `context.select` so the list doesn't repaint on
-/// every playback tick.
+/// A station row rendered as a rounded card with a faint shadow that fades and
+/// slides in. Rebuilds are scoped with `context.select`.
 class StationTile extends StatelessWidget {
   const StationTile({super.key, required this.station});
 
@@ -19,6 +21,8 @@ class StationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final lang = Localizations.localeOf(context).languageCode;
+    final subtitle = localizedStationSubtitle(station, lang);
 
     final isFavorite = context.select<FavoritesCubit, bool>(
       (c) => c.isFavorite(station.uuid),
@@ -43,11 +47,15 @@ class StationTile extends StatelessWidget {
               ? scheme.primaryContainer.withValues(alpha: 0.5)
               : scheme.surfaceContainer,
           borderRadius: BorderRadius.circular(20),
-          elevation: isCurrent ? 3 : 2,
-          shadowColor: scheme.shadow.withValues(alpha: 0.35),
+          elevation: 1,
+          shadowColor: scheme.shadow.withValues(alpha: 0.07),
+          surfaceTintColor: Colors.transparent,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () => context.read<PlayerCubit>().play(station),
+            onTap: () {
+              HapticFeedback.selectionClick();
+              context.read<PlayerCubit>().play(station, subtitle: subtitle);
+            },
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: Row(
@@ -68,11 +76,11 @@ class StationTile extends StatelessWidget {
                             color: isCurrent ? scheme.primary : null,
                           ),
                         ),
-                        if (station.subtitle.isNotEmpty)
+                        if (subtitle.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
                             child: Text(
-                              station.subtitle,
+                              subtitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -96,20 +104,24 @@ class StationTile extends StatelessWidget {
                     tooltip: isFavorite
                         ? 'Remove from favorites'
                         : 'Add to favorites',
-                    icon: AnimatedSwitcher(
+                    icon: TweenAnimationBuilder<double>(
+                      tween: Tween<double>(end: isFavorite ? 1 : 0),
                       duration: const Duration(milliseconds: 250),
-                      transitionBuilder: (child, anim) =>
-                          ScaleTransition(scale: anim, child: child),
-                      child: Icon(
-                        isFavorite
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        key: ValueKey(isFavorite),
-                        color: isFavorite ? scheme.primary : null,
+                      curve: Curves.easeOut,
+                      builder: (context, fill, _) => Icon(
+                        Symbols.favorite,
+                        fill: fill,
+                        color: Color.lerp(
+                          scheme.onSurfaceVariant,
+                          scheme.primary,
+                          fill,
+                        ),
                       ),
                     ),
-                    onPressed: () =>
-                        context.read<FavoritesCubit>().toggle(station),
+                    onPressed: () {
+                      HapticFeedback.selectionClick();
+                      context.read<FavoritesCubit>().toggle(station);
+                    },
                   ),
                 ],
               ),
@@ -121,8 +133,8 @@ class StationTile extends StatelessWidget {
   }
 }
 
-/// Fades and gently slides its child up on first build. Because the list uses a
-/// lazy builder, tiles animate in as they scroll into view.
+/// Fades and gently slides its child up on first build. The lazy list builder
+/// makes tiles animate in as they scroll into view.
 class _FadeSlideIn extends StatefulWidget {
   const _FadeSlideIn({required this.child});
 

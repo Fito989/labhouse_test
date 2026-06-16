@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/error/failure.dart';
+import '../../../../domain/entities/country.dart';
 import '../../../../domain/entities/station.dart';
 
 enum SearchStatus { idle, loading, success, empty, failure }
@@ -26,7 +27,7 @@ class SearchState extends Equatable {
   final String? selectedTag;
   final String? selectedCountry;
   final List<String> tags;
-  final List<String> countries;
+  final List<Country> countries;
   final Failure? failure;
 
   @override

@@ -1,15 +1,20 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../shared/station_subtitle.dart';
 import '../../../shared/widgets/station_artwork.dart';
 import '../cubit/player_cubit.dart';
 import '../cubit/player_state.dart';
 
-/// Persistent, floating playback bar shown above the bottom navigation. It
-/// slides/fades in when playback starts and out when it stops. Tap opens the
-/// full Now Playing screen.
+/// Persistent, floating playback bar shown above the bottom navigation. Slides
+/// and fades in when playback starts and out when it stops. Tap opens the full
+/// Now Playing screen.
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key});
 
@@ -57,19 +62,44 @@ class _FloatingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-      child: Material(
-        color: color,
-        borderRadius: BorderRadius.circular(20),
-        elevation: 6,
-        shadowColor: scheme.shadow.withValues(alpha: 0.4),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: child,
+    // Frosted + translucent so it floats like the nav bar over the content.
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: scheme.shadow.withValues(alpha: 0.1),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.82),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: scheme.outlineVariant.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  child: child,
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -86,10 +116,14 @@ class _ActiveBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final nowPlaying = active.nowPlaying;
+    final lang = Localizations.localeOf(context).languageCode;
 
     return _FloatingCard(
       color: scheme.surfaceContainerHigh,
-      onTap: () => context.push('/now-playing'),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        context.push('/now-playing');
+      },
       child: Row(
         children: [
           StationArtwork(
@@ -112,7 +146,7 @@ class _ActiveBar extends StatelessWidget {
                 Text(
                   nowPlaying.hasTrackInfo
                       ? nowPlaying.display
-                      : nowPlaying.station.subtitle,
+                      : localizedStationSubtitle(nowPlaying.station, lang),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -136,16 +170,21 @@ class _ActiveBar extends StatelessWidget {
             IconButton(
               iconSize: 32,
               icon: Icon(
-                active.isPlaying
-                    ? Icons.pause_rounded
-                    : Icons.play_arrow_rounded,
+                active.isPlaying ? Symbols.pause : Symbols.play_arrow,
+                fill: 1,
               ),
-              onPressed: () => context.read<PlayerCubit>().togglePlayPause(),
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                context.read<PlayerCubit>().togglePlayPause();
+              },
             ),
           IconButton(
             tooltip: 'Stop',
-            icon: const Icon(Icons.close_rounded),
-            onPressed: () => context.read<PlayerCubit>().stop(),
+            icon: const Icon(Symbols.close),
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              context.read<PlayerCubit>().stop();
+            },
           ),
         ],
       ),
@@ -162,12 +201,13 @@ class _ErrorBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
 
     return _FloatingCard(
       color: scheme.errorContainer,
       child: Row(
         children: [
-          Icon(Icons.error_outline_rounded, color: scheme.onErrorContainer),
+          Icon(Symbols.error, color: scheme.onErrorContainer),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -194,13 +234,22 @@ class _ErrorBar extends StatelessWidget {
             ),
           ),
           IconButton(
-            icon: Icon(Icons.refresh_rounded, color: scheme.onErrorContainer),
+            icon: Icon(Symbols.refresh, color: scheme.onErrorContainer),
             tooltip: l10n.retry,
-            onPressed: () => context.read<PlayerCubit>().play(failure.station),
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              context.read<PlayerCubit>().play(
+                failure.station,
+                subtitle: localizedStationSubtitle(failure.station, lang),
+              );
+            },
           ),
           IconButton(
-            icon: Icon(Icons.close_rounded, color: scheme.onErrorContainer),
-            onPressed: () => context.read<PlayerCubit>().stop(),
+            icon: Icon(Symbols.close, color: scheme.onErrorContainer),
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              context.read<PlayerCubit>().stop();
+            },
           ),
         ],
       ),

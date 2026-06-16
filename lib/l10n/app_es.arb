@@ -32,5 +32,13 @@
   "themeSystem": "Sistema",
   "themeLight": "Claro",
   "themeDark": "Oscuro",
-  "about": "Acerca de"
+  "about": "Acerca de",
+  "aboutTagline": "Radio por internet, finamente sintonizada.",
+  "licenses": "Licencias",
+  "close": "Cerrar",
+  "language": "Idioma",
+  "languageSystem": "Sistema",
+  "appearance": "Apariencia",
+  "country": "País",
+  "allCountries": "Todos los países"
 }

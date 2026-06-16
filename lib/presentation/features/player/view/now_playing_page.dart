@@ -1,92 +1,46 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:palette_generator/palette_generator.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../shared/station_subtitle.dart';
 import '../../../shared/widgets/audio_visualizer.dart';
 import '../../../shared/widgets/station_artwork.dart';
 import '../../favorites/cubit/favorites_cubit.dart';
-import '../../settings/cubit/theme_cubit.dart';
 import '../cubit/player_cubit.dart';
 import '../cubit/player_state.dart';
 import '../cubit/sleep_timer_cubit.dart';
 
-/// Full-screen player. Extracts an accent color from the station artwork and
-/// pushes it to [ThemeCubit] so the app re-themes to the station (X4); resets
-/// on exit.
-class NowPlayingPage extends StatefulWidget {
+/// Full-screen player. Uses the app's selected theme colors throughout (no
+/// per-station re-tinting).
+class NowPlayingPage extends StatelessWidget {
   const NowPlayingPage({super.key});
-
-  @override
-  State<NowPlayingPage> createState() => _NowPlayingPageState();
-}
-
-class _NowPlayingPageState extends State<NowPlayingPage> {
-  ThemeCubit? _themeCubit;
-  String? _lastArtUrl;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _themeCubit ??= context.read<ThemeCubit>();
-  }
-
-  @override
-  void dispose() {
-    _themeCubit?.resetSeed();
-    super.dispose();
-  }
-
-  Future<void> _applyAdaptiveColor(String? url) async {
-    if (url == _lastArtUrl) return;
-    _lastArtUrl = url;
-    final themeCubit = _themeCubit;
-    if (themeCubit == null) return;
-    if (url == null || url.isEmpty) {
-      themeCubit.resetSeed();
-      return;
-    }
-    try {
-      final palette = await PaletteGenerator.fromImageProvider(
-        CachedNetworkImageProvider(url),
-        size: const Size(120, 120),
-        maximumColorCount: 8,
-      );
-      final color =
-          palette.vibrantColor?.color ??
-          palette.dominantColor?.color ??
-          palette.mutedColor?.color;
-      if (!mounted) return;
-      color != null ? themeCubit.updateSeed(color) : themeCubit.resetSeed();
-    } catch (_) {
-      if (mounted) themeCubit.resetSeed();
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
 
-    return BlocConsumer<PlayerCubit, PlayerState>(
-      listener: (context, state) {
-        if (state is PlayerActive) {
-          _applyAdaptiveColor(state.station.faviconUrl);
-        }
-      },
-      builder: (context, state) => switch (state) {
-        final PlayerActive active => _NowPlayingView(active: active),
-        final PlayerFailure failure => _MessageScaffold(
-          title: failure.station.name,
-          message: l10n.playbackError,
-          onRetry: () => context.read<PlayerCubit>().play(failure.station),
-        ),
-        PlayerStopped() => _MessageScaffold(
-          title: l10n.nowPlaying,
-          message: '—',
-        ),
-      },
+    return _DragToDismiss(
+      child: BlocBuilder<PlayerCubit, PlayerState>(
+        builder: (context, state) => switch (state) {
+          final PlayerActive active => _NowPlayingView(active: active),
+          final PlayerFailure failure => _MessageScaffold(
+            title: failure.station.name,
+            message: l10n.playbackError,
+            onRetry: () => context.read<PlayerCubit>().play(
+              failure.station,
+              subtitle: localizedStationSubtitle(failure.station, lang),
+            ),
+          ),
+          PlayerStopped() => _MessageScaffold(
+            title: l10n.nowPlaying,
+            message: '—',
+          ),
+        },
+      ),
     );
   }
 }
@@ -100,6 +54,7 @@ class _NowPlayingView extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
     final nowPlaying = active.nowPlaying;
     final station = nowPlaying.station;
 
@@ -108,13 +63,16 @@ class _NowPlayingView extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.keyboard_arrow_down_rounded),
-          onPressed: () => context.pop(),
+          icon: const Icon(Symbols.keyboard_arrow_down),
+          onPressed: () {
+            HapticFeedback.selectionClick();
+            context.pop();
+          },
         ),
         centerTitle: true,
         title: Text(l10n.nowPlaying),
       ),
-      body: Container(
+      body: DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
@@ -137,9 +95,9 @@ class _NowPlayingView extends StatelessWidget {
                     borderRadius: BorderRadius.circular(28),
                     boxShadow: [
                       BoxShadow(
-                        color: scheme.shadow.withValues(alpha: 0.4),
-                        blurRadius: 32,
-                        offset: const Offset(0, 16),
+                        color: scheme.shadow.withValues(alpha: 0.12),
+                        blurRadius: 28,
+                        offset: const Offset(0, 14),
                       ),
                     ],
                   ),
@@ -163,7 +121,7 @@ class _NowPlayingView extends StatelessWidget {
                 Text(
                   nowPlaying.hasTrackInfo
                       ? nowPlaying.display
-                      : station.subtitle,
+                      : localizedStationSubtitle(station, lang),
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -210,7 +168,7 @@ class _StatusRow extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.circle, size: 9, color: scheme.primary),
+              Icon(Symbols.circle, fill: 1, size: 9, color: scheme.primary),
               const SizedBox(width: 6),
               Text(
                 label,
@@ -248,10 +206,11 @@ class _VolumeControl extends StatelessWidget {
     return Row(
       children: [
         IconButton(
-          icon: Icon(
-            muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-          ),
-          onPressed: () => cubit.setVolume(muted ? 1 : 0),
+          icon: Icon(muted ? Symbols.volume_off : Symbols.volume_up, fill: 1),
+          onPressed: () {
+            HapticFeedback.selectionClick();
+            cubit.setVolume(muted ? 1 : 0);
+          },
         ),
         Expanded(
           child: Slider(
@@ -282,11 +241,19 @@ class _Controls extends StatelessWidget {
       children: [
         IconButton(
           iconSize: 28,
-          icon: Icon(
-            isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-            color: isFavorite ? scheme.primary : null,
+          icon: TweenAnimationBuilder<double>(
+            tween: Tween<double>(end: isFavorite ? 1 : 0),
+            duration: const Duration(milliseconds: 250),
+            builder: (context, fill, _) => Icon(
+              Symbols.favorite,
+              fill: fill,
+              color: Color.lerp(scheme.onSurfaceVariant, scheme.primary, fill),
+            ),
           ),
-          onPressed: () => context.read<FavoritesCubit>().toggle(station),
+          onPressed: () {
+            HapticFeedback.selectionClick();
+            context.read<FavoritesCubit>().toggle(station);
+          },
         ),
         _PlayButton(active: active),
         const _SleepButton(),
@@ -320,11 +287,13 @@ class _PlayButton extends StatelessWidget {
               iconSize: 44,
               color: scheme.onPrimary,
               icon: Icon(
-                active.isPlaying
-                    ? Icons.pause_rounded
-                    : Icons.play_arrow_rounded,
+                active.isPlaying ? Symbols.pause : Symbols.play_arrow,
+                fill: 1,
               ),
-              onPressed: () => context.read<PlayerCubit>().togglePlayPause(),
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                context.read<PlayerCubit>().togglePlayPause();
+              },
             ),
     );
   }
@@ -337,31 +306,33 @@ class _SleepButton extends StatelessWidget {
       '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
   void _open(BuildContext context) {
+    HapticFeedback.selectionClick();
     final l10n = AppLocalizations.of(context);
     final sleep = context.read<SleepTimerCubit>();
     showModalBottomSheet<void>(
       context: context,
-      showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.bedtime_rounded),
+              leading: const Icon(Symbols.bedtime),
               title: Text(l10n.sleepTimer),
             ),
             for (final minutes in const [15, 30, 45, 60])
               ListTile(
                 title: Text(l10n.sleepInMinutes(minutes)),
                 onTap: () {
+                  HapticFeedback.lightImpact();
                   sleep.start(Duration(minutes: minutes));
                   Navigator.of(sheetContext).pop();
                 },
               ),
             ListTile(
-              leading: const Icon(Icons.close_rounded),
+              leading: const Icon(Symbols.close),
               title: Text(l10n.sleepTimerOff),
               onTap: () {
+                HapticFeedback.selectionClick();
                 sleep.cancel();
                 Navigator.of(sheetContext).pop();
               },
@@ -379,13 +350,13 @@ class _SleepButton extends StatelessWidget {
         if (state.active) {
           return TextButton.icon(
             onPressed: () => _open(context),
-            icon: const Icon(Icons.bedtime_rounded),
+            icon: const Icon(Symbols.bedtime, fill: 1),
             label: Text(_format(state.remaining)),
           );
         }
         return IconButton(
           iconSize: 28,
-          icon: const Icon(Icons.bedtime_outlined),
+          icon: const Icon(Symbols.bedtime),
           onPressed: () => _open(context),
         );
       },
@@ -410,8 +381,11 @@ class _MessageScaffold extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.keyboard_arrow_down_rounded),
-          onPressed: () => context.pop(),
+          icon: const Icon(Symbols.keyboard_arrow_down),
+          onPressed: () {
+            HapticFeedback.selectionClick();
+            context.pop();
+          },
         ),
       ),
       body: Center(
@@ -425,13 +399,78 @@ class _MessageScaffold extends StatelessWidget {
               const SizedBox(height: 16),
               FilledButton.tonalIcon(
                 onPressed: onRetry,
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const Icon(Symbols.refresh),
                 label: Text(l10n.retry),
               ),
             ],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Lets Now Playing be flicked downward to dismiss, so it reads as a sheet
+/// presented over the tabs rather than another page. The content follows the
+/// finger; on release it either pops (the route's slide-down reverse transition
+/// finishes the motion) or springs back to rest.
+class _DragToDismiss extends StatefulWidget {
+  const _DragToDismiss({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_DragToDismiss> createState() => _DragToDismissState();
+}
+
+class _DragToDismissState extends State<_DragToDismiss>
+    with SingleTickerProviderStateMixin {
+  static const double _dismissDistance = 130;
+  static const double _dismissVelocity = 800;
+
+  late final AnimationController _controller =
+      AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 240),
+      )..addListener(() {
+        final spring = _spring;
+        if (spring != null) setState(() => _dy = spring.value);
+      });
+
+  Animation<double>? _spring;
+  double _dy = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onUpdate(DragUpdateDetails details) {
+    _controller.stop();
+    setState(() => _dy = (_dy + details.delta.dy).clamp(0.0, 600.0));
+  }
+
+  void _onEnd(DragEndDetails details) {
+    final velocity = details.velocity.pixelsPerSecond.dy;
+    if (_dy > _dismissDistance || velocity > _dismissVelocity) {
+      HapticFeedback.lightImpact();
+      context.pop();
+      return;
+    }
+    _spring = Tween<double>(
+      begin: _dy,
+      end: 0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
+    _controller.forward(from: 0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onVerticalDragUpdate: _onUpdate,
+      onVerticalDragEnd: _onEnd,
+      child: Transform.translate(offset: Offset(0, _dy), child: widget.child),
     );
   }
 }

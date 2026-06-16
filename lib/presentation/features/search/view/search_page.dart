@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
+import '../../../../core/i18n/geo_names.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/app_empty.dart';
 import '../../../shared/widgets/app_error.dart';
 import '../../../shared/widgets/station_list_skeleton.dart';
+import '../../../shared/widgets/floating_nav_bar.dart';
 import '../../../shared/widgets/station_tile.dart';
+import '../../player/cubit/player_cubit.dart';
+import '../../player/cubit/player_state.dart';
 import '../cubit/search_cubit.dart';
 import '../cubit/search_state.dart';
 
@@ -36,15 +42,15 @@ class _SearchPageState extends State<SearchPage> {
         builder: (context, state) => Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(28),
                   boxShadow: [
                     BoxShadow(
-                      color: scheme.shadow.withValues(alpha: 0.22),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
+                      color: scheme.shadow.withValues(alpha: 0.1),
+                      blurRadius: 14,
+                      offset: const Offset(0, 5),
                     ),
                   ],
                 ),
@@ -54,13 +60,14 @@ class _SearchPageState extends State<SearchPage> {
                   onChanged: (q) => context.read<SearchCubit>().queryChanged(q),
                   decoration: InputDecoration(
                     hintText: l10n.searchHint,
-                    prefixIcon: const Icon(Icons.search_rounded),
+                    prefixIcon: const Icon(Symbols.search),
                     suffixIcon: state.query.isEmpty
                         ? null
                         : IconButton(
-                            icon: const Icon(Icons.close_rounded),
+                            icon: const Icon(Symbols.close),
                             tooltip: l10n.retry,
                             onPressed: () {
+                              HapticFeedback.selectionClick();
                               _controller.clear();
                               context.read<SearchCubit>().clearFilters();
                             },
@@ -88,6 +95,8 @@ class _Filters extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<SearchCubit>();
+    final l10n = AppLocalizations.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -104,9 +113,12 @@ class _Filters extends StatelessWidget {
                 final tag = state.tags[i];
                 return Center(
                   child: ChoiceChip(
-                    label: Text(tag),
+                    label: Text(localizedGenre(tag, lang)),
                     selected: state.selectedTag == tag,
-                    onSelected: (_) => cubit.toggleTag(tag),
+                    onSelected: (_) {
+                      HapticFeedback.selectionClick();
+                      cubit.toggleTag(tag);
+                    },
                   ),
                 );
               },
@@ -117,19 +129,25 @@ class _Filters extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: DropdownMenu<String?>(
               initialSelection: state.selectedCountry,
-              hintText: 'Country',
+              hintText: l10n.country,
               enableFilter: true,
               requestFocusOnTap: true,
               expandedInsets: EdgeInsets.zero,
-              leadingIcon: const Icon(Icons.public_rounded),
-              onSelected: cubit.selectCountry,
+              leadingIcon: const Icon(Symbols.public),
+              onSelected: (value) {
+                HapticFeedback.selectionClick();
+                cubit.selectCountry(value);
+              },
               dropdownMenuEntries: [
-                const DropdownMenuEntry<String?>(
+                DropdownMenuEntry<String?>(
                   value: null,
-                  label: 'All countries',
+                  label: l10n.allCountries,
                 ),
                 ...state.countries.map(
-                  (c) => DropdownMenuEntry<String?>(value: c, label: c),
+                  (c) => DropdownMenuEntry<String?>(
+                    value: c.name,
+                    label: localizedCountry(c.code, c.name, lang),
+                  ),
                 ),
               ],
             ),
@@ -147,27 +165,44 @@ class _Results extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return switch (state.status) {
+    final playing = context.select<PlayerCubit, bool>(
+      (c) => c.state is! PlayerStopped,
+    );
+    final Widget child = switch (state.status) {
       SearchStatus.idle => AppEmpty(
-        icon: Icons.search_rounded,
+        key: const ValueKey('idle'),
+        icon: Symbols.search,
         title: l10n.searchPrompt,
         message: l10n.searchPromptMessage,
       ),
-      SearchStatus.loading => const StationListSkeleton(),
+      SearchStatus.loading => const StationListSkeleton(
+        key: ValueKey('loading'),
+      ),
       SearchStatus.empty => AppEmpty(
-        icon: Icons.search_off_rounded,
+        key: const ValueKey('empty'),
+        icon: Symbols.search_off,
         title: l10n.noResultsTitle,
         message: l10n.noResultsMessage,
       ),
       SearchStatus.failure => AppError(
+        key: const ValueKey('failure'),
         message: state.failure?.message ?? l10n.errorTitle,
         onRetry: () => context.read<SearchCubit>().retry(),
       ),
       SearchStatus.success => ListView.builder(
-        padding: const EdgeInsets.only(top: 4, bottom: 16),
+        key: const ValueKey('success'),
+        padding: EdgeInsets.only(
+          top: 4,
+          bottom: homeBottomInset(context, playing: playing),
+        ),
         itemCount: state.stations.length,
         itemBuilder: (context, i) => StationTile(station: state.stations[i]),
       ),
     };
+
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 300),
+      child: child,
+    );
   }
 }

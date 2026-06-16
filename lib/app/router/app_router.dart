@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../../presentation/features/discover/cubit/stations_cubit.dart';
@@ -14,64 +15,19 @@ import '../../presentation/features/settings/view/settings_page.dart';
 import '../../presentation/shared/widgets/floating_nav_bar.dart';
 import '../di/injection.dart';
 
-final GlobalKey<NavigatorState> _rootKey = GlobalKey<NavigatorState>();
-
-/// Declarative routes. A [StatefulShellRoute.indexedStack] keeps each tab's
-/// stack/scroll state and hosts the persistent mini-player; Now Playing is
-/// pushed full-screen above the shell.
 final GoRouter appRouter = GoRouter(
-  initialLocation: '/discover',
-  navigatorKey: _rootKey,
+  initialLocation: '/',
   routes: [
-    StatefulShellRoute.indexedStack(
-      builder: (context, state, navigationShell) =>
-          HomeShell(navigationShell: navigationShell),
-      branches: [
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: '/discover',
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<StationsCubit>()..load(),
-                child: const DiscoverPage(),
-              ),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: '/search',
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<SearchCubit>()..loadFacets(),
-                child: const SearchPage(),
-              ),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: '/favorites',
-              builder: (_, _) => const FavoritesPage(),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
-          ],
-        ),
-      ],
-    ),
+    GoRoute(path: '/', builder: (context, state) => const HomeScaffold()),
     GoRoute(
       path: '/now-playing',
-      parentNavigatorKey: _rootKey,
-      // Slides up from the bottom on open and back down on close, so the
-      // full player feels like it expands from / minimizes into the mini-player.
+      // Slides up from the bottom on open and back down on close.
       pageBuilder: (context, state) => CustomTransitionPage<void>(
         key: state.pageKey,
         child: const NowPlayingPage(),
+        // Non-opaque so the tabs stay visible behind it while it slides up or is
+        // dragged back down — it reads as a sheet, not a separate page.
+        opaque: false,
         transitionDuration: const Duration(milliseconds: 350),
         reverseTransitionDuration: const Duration(milliseconds: 300),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
@@ -93,51 +49,77 @@ final GoRouter appRouter = GoRouter(
   ],
 );
 
-/// The shell scaffold: content + a persistent mini-player above the bottom nav.
-class HomeShell extends StatelessWidget {
-  const HomeShell({super.key, required this.navigationShell});
+/// Hosts the four tabs in a swipeable [PageView] with a persistent mini-player
+/// and floating navigation bar. Pages keep their state (they all stay in the
+/// tree) and can be reached by swiping or by tapping the nav.
+class HomeScaffold extends StatefulWidget {
+  const HomeScaffold({super.key});
 
-  final StatefulNavigationShell navigationShell;
+  @override
+  State<HomeScaffold> createState() => _HomeScaffoldState();
+}
 
-  void _goBranch(int index) => navigationShell.goBranch(
-    index,
-    initialLocation: index == navigationShell.currentIndex,
-  );
+class _HomeScaffoldState extends State<HomeScaffold> {
+  final PageController _controller = PageController();
+  int _index = 0;
+
+  late final List<Widget> _pages = [
+    BlocProvider(
+      create: (_) => sl<StationsCubit>()..load(),
+      child: const DiscoverPage(),
+    ),
+    BlocProvider(
+      create: (_) => sl<SearchCubit>()..loadFacets(),
+      child: const SearchPage(),
+    ),
+    const FavoritesPage(),
+    const SettingsPage(),
+  ];
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _goTo(int index) {
+    // Animate only between adjacent tabs; jump for far taps so the PageView
+    // doesn't scroll through (and briefly mount) the pages in between.
+    if ((index - _index).abs() <= 1) {
+      _controller.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      _controller.jumpToPage(index);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
     return Scaffold(
-      body: navigationShell,
+      extendBody: true,
+      body: PageView(
+        controller: _controller,
+        physics: const BouncingScrollPhysics(),
+        onPageChanged: (index) => setState(() => _index = index),
+        children: _pages,
+      ),
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           const MiniPlayer(),
           FloatingNavBar(
-            currentIndex: navigationShell.currentIndex,
-            onTap: _goBranch,
+            currentIndex: _index,
+            onTap: _goTo,
             items: [
-              FloatingNavItem(
-                icon: Icons.explore_outlined,
-                activeIcon: Icons.explore_rounded,
-                label: l10n.discoverTab,
-              ),
-              FloatingNavItem(
-                icon: Icons.search_outlined,
-                activeIcon: Icons.search_rounded,
-                label: l10n.searchTab,
-              ),
-              FloatingNavItem(
-                icon: Icons.favorite_border_rounded,
-                activeIcon: Icons.favorite_rounded,
-                label: l10n.favoritesTab,
-              ),
-              FloatingNavItem(
-                icon: Icons.settings_outlined,
-                activeIcon: Icons.settings_rounded,
-                label: l10n.settingsTab,
-              ),
+              FloatingNavItem(icon: Symbols.explore, label: l10n.discoverTab),
+              FloatingNavItem(icon: Symbols.search, label: l10n.searchTab),
+              FloatingNavItem(icon: Symbols.favorite, label: l10n.favoritesTab),
+              FloatingNavItem(icon: Symbols.settings, label: l10n.settingsTab),
             ],
           ),
         ],

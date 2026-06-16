@@ -15,6 +15,7 @@ class StationsCubit extends Cubit<StationsState> {
   Future<void> load() async {
     emit(const StationsLoading());
     final result = await _getTopStations(_discoverLimit);
+    if (isClosed) return;
     emit(switch (result) {
       Ok(value: final stations) => StationsLoaded(stations),
       Err(failure: final failure) => StationsError(failure),

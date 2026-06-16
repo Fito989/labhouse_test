@@ -9,6 +9,7 @@ class StationDto {
     required this.streamUrl,
     this.favicon,
     this.country,
+    this.countryCode = '',
     this.codec,
     this.bitrate = 0,
     this.tags = const [],
@@ -21,6 +22,7 @@ class StationDto {
   final String streamUrl;
   final String? favicon;
   final String? country;
+  final String countryCode;
   final String? codec;
   final int bitrate;
   final List<String> tags;
@@ -43,6 +45,7 @@ class StationDto {
           streamUrl: url,
           favicon: _nonEmpty(json['favicon']),
           country: _nonEmpty(json['country']),
+          countryCode: _code(json['countrycode']),
           codec: _nonEmpty(json['codec']),
           bitrate: _asInt(json['bitrate']),
           tags: _csv(json['tags']),
@@ -59,6 +62,7 @@ class StationDto {
     'url_resolved': streamUrl,
     'favicon': favicon,
     'country': country,
+    'countrycode': countryCode,
     'codec': codec,
     'bitrate': bitrate,
     'tags': tags.join(','),
@@ -70,6 +74,8 @@ class StationDto {
     final s = v is String ? v.trim() : null;
     return (s == null || s.isEmpty) ? null : s;
   }
+
+  static String _code(Object? v) => v is String ? v.trim().toUpperCase() : '';
 
   static int _asInt(Object? v) => switch (v) {
     final int i => i,

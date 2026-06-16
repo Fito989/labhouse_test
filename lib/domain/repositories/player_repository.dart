@@ -13,7 +13,10 @@ abstract interface class PlayerRepository {
 
   NowPlaying? get nowPlaying;
 
-  Future<void> play(Station station);
+  /// [subtitle] is the localized "country · genre · bitrate" line shown in the
+  /// system/lock-screen notification; falls back to the station's own English
+  /// subtitle when omitted.
+  Future<void> play(Station station, {String? subtitle});
   Future<void> pause();
   Future<void> resume();
   Future<void> stop();

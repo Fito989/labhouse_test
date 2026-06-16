@@ -78,11 +78,14 @@ class PlayerRepositoryImpl implements PlayerRepository {
   }
 
   @override
-  Future<void> play(Station station) async {
+  Future<void> play(Station station, {String? subtitle}) async {
     _current = station;
     _emitNowPlaying(NowPlaying(station: station));
     _snapshot = _snapshot.copyWith(processing: PlaybackProcessing.loading);
     _playback.add(_snapshot);
+    final label = subtitle != null && subtitle.isNotEmpty
+        ? subtitle
+        : station.subtitle;
     try {
       final url = await _playlistResolver.resolve(station.streamUrl);
       await _player.setAudioSource(
@@ -91,7 +94,7 @@ class PlayerRepositoryImpl implements PlayerRepository {
           tag: MediaItem(
             id: station.uuid,
             title: station.name,
-            artist: station.subtitle.isEmpty ? null : station.subtitle,
+            artist: label.isEmpty ? null : label,
             artUri: station.faviconUrl != null
                 ? Uri.tryParse(station.faviconUrl!)
                 : null,

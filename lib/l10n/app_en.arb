@@ -42,5 +42,13 @@
   "themeSystem": "System",
   "themeLight": "Light",
   "themeDark": "Dark",
-  "about": "About"
+  "about": "About",
+  "aboutTagline": "Internet radio, beautifully tuned.",
+  "licenses": "Licenses",
+  "close": "Close",
+  "language": "Language",
+  "languageSystem": "System",
+  "appearance": "Appearance",
+  "country": "Country",
+  "allCountries": "All countries"
 }

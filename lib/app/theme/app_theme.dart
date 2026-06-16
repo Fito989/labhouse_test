@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-/// Builds the app's Material 3 theme from a seed color + brightness. The whole
-/// app leans intentionally round, with soft shadows on surfaces.
+/// Builds the app's Material 3 theme from an accent seed + brightness. The app
+/// leans round, uses the Oxygen typeface, and applies only *very* faint shadows
+/// — just a hint of depth.
 class AppTheme {
   const AppTheme._();
 
@@ -9,11 +11,25 @@ class AppTheme {
   static const double radiusMd = 20;
   static const double radiusLg = 28;
 
+  /// Shared, barely-there shadow used across surfaces.
+  static List<BoxShadow> softShadow(ColorScheme scheme, {double strength = 1}) {
+    return [
+      BoxShadow(
+        color: scheme.shadow.withValues(alpha: 0.06 * strength),
+        blurRadius: 14,
+        offset: const Offset(0, 6),
+      ),
+    ];
+  }
+
   static ThemeData build(Color seed, Brightness brightness) {
     final scheme = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
     );
+    final base = ThemeData(useMaterial3: true, colorScheme: scheme);
+    final textTheme = GoogleFonts.oxygenTextTheme(base.textTheme);
+
     final roundedMd = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radiusMd),
     );
@@ -21,19 +37,25 @@ class AppTheme {
       borderRadius: BorderRadius.circular(radiusLg),
     );
 
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: scheme,
+    return base.copyWith(
       scaffoldBackgroundColor: scheme.surface,
+      textTheme: textTheme,
       appBarTheme: AppBarTheme(
-        backgroundColor: scheme.surface,
+        backgroundColor: scheme.surfaceContainerHigh,
         foregroundColor: scheme.onSurface,
         centerTitle: false,
-        scrolledUnderElevation: 2,
+        scrolledUnderElevation: 0,
+        toolbarHeight: 80,
+        titleTextStyle: textTheme.headlineLarge?.copyWith(
+          fontSize: 26,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.2,
+          color: scheme.onSurface,
+        ),
       ),
       cardTheme: CardThemeData(
-        elevation: 2,
-        shadowColor: scheme.shadow.withValues(alpha: 0.4),
+        elevation: 1,
+        shadowColor: scheme.shadow.withValues(alpha: 0.08),
         surfaceTintColor: Colors.transparent,
         clipBehavior: Clip.antiAlias,
         margin: EdgeInsets.zero,
@@ -67,10 +89,10 @@ class AppTheme {
       ),
       bottomSheetTheme: BottomSheetThemeData(
         showDragHandle: true,
+        backgroundColor: scheme.surfaceContainerLow,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(radiusLg)),
         ),
-        backgroundColor: scheme.surfaceContainerLow,
       ),
       dialogTheme: DialogThemeData(shape: roundedLg),
       snackBarTheme: SnackBarThemeData(

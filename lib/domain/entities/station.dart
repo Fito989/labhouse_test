@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../core/extensions/string_casing.dart';
+
 /// A radio station the user can play. This is the clean domain model — the API
 /// shape (`StationDto`) never leaks past the data layer.
 ///
@@ -12,6 +14,7 @@ class Station extends Equatable {
     required this.streamUrl,
     this.faviconUrl,
     this.country,
+    this.countryCode = '',
     this.codec,
     this.bitrate = 0,
     this.tags = const [],
@@ -27,7 +30,13 @@ class Station extends Equatable {
   final String streamUrl;
 
   final String? faviconUrl;
+
+  /// English country name from the API (used for the background notification).
   final String? country;
+
+  /// ISO 3166-1 alpha-2 code; lets the UI show a localized country name.
+  final String countryCode;
+
   final String? codec;
   final int bitrate;
   final List<String> tags;
@@ -39,7 +48,7 @@ class Station extends Equatable {
   String get subtitle {
     final parts = <String>[
       if (country != null && country!.isNotEmpty) country!,
-      if (tags.isNotEmpty) tags.first,
+      if (tags.isNotEmpty) tags.first.titleCase,
       if (bitrate > 0) '${bitrate}kbps',
     ];
     return parts.join(' · ');
